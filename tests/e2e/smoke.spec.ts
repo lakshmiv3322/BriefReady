@@ -31,3 +31,21 @@ test('smoke review, brief, questions, and copy', async ({ page, context }) => {
 
   expect(issues).toEqual([]);
 });
+
+test('narrow viewport and tabs remain usable', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Sample requests' }).click();
+  await page.getByRole('button', { name: 'Bakery website' }).click();
+  await page.getByRole('button', { name: 'Review request' }).click();
+  await expect(page.getByRole('heading', { name: 'Request review' })).toBeVisible();
+
+  const hasHorizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+  expect(hasHorizontalOverflow).toBe(false);
+
+  await page.getByRole('tab', { name: 'Review' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', { name: 'Brief' })).toHaveAttribute('aria-selected', 'true');
+});

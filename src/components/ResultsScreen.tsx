@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { generateBrief, generateChecklist } from '../core/brief.js';
 import { BriefPanel } from './BriefPanel.js';
 import { QuestionsPanel } from './QuestionsPanel.js';
+import { copy } from '../core/copy.js';
 import type { Analysis, Finding, Status } from '../core/types.js';
 
 interface Props {
@@ -67,6 +68,7 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
   const [dirty, setDirty] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<'back' | 'start-over' | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const segments = useMemo(() => makeSegments(analysis.text, analysis.findings), [analysis]);
   const generatedBrief = useMemo(() => generateBrief(analysis), [analysis]);
   const generatedChecklist = useMemo(() => generateChecklist(analysis), [analysis]);
@@ -117,7 +119,7 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
   return (
     <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-6 rounded-card border border-brand-line bg-unclear-bg px-4 py-3 text-sm text-brand-ink">
-        Draft for you to check. Nothing is sent to the client.
+        {copy.draftBanner}
       </div>
       {aiState === 'running' && (
         <div className="mb-6 flex items-center justify-between gap-3 rounded-card border border-brand-line bg-brand-indigo-soft px-4 py-3 text-sm">
@@ -182,12 +184,43 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
 
         <section aria-label="Tabbed review">
           <div role="tablist" aria-label="Review sections" className="mb-4 flex rounded-card border border-brand-line bg-white p-1">
-            {(['Review', 'Brief', 'Questions'] as const).map((tab) => (
-              <button type="button" role="tab" key={tab} aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)} className={`min-h-11 flex-1 rounded-lg px-3 text-sm font-bold ${activeTab === tab ? 'bg-brand-indigo text-white' : 'text-brand-muted'}`}>
+            {(['Review', 'Brief', 'Questions'] as const).map((tab, index) => (
+              <button
+                ref={(element) => { tabRefs.current[index] = element; }}
+                type="button"
+                role="tab"
+                id={`tab-${tab.toLowerCase()}`}
+                aria-controls={`panel-${tab.toLowerCase()}`}
+                tabIndex={activeTab === tab ? 0 : -1}
+                key={tab}
+                aria-selected={activeTab === tab}
+                onClick={() => setActiveTab(tab)}
+                onKeyDown={(event) => {
+                  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                  event.preventDefault();
+                  const tabs = ['Review', 'Brief', 'Questions'] as const;
+                  let next = index;
+                  if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+                  if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+                  if (event.key === 'Home') next = 0;
+                  if (event.key === 'End') next = tabs.length - 1;
+                  const nextTab = tabs[next];
+                  if (nextTab) {
+                    setActiveTab(nextTab);
+                    tabRefs.current[next]?.focus();
+                  }
+                }}
+                className={`min-h-11 flex-1 rounded-lg px-3 text-sm font-bold ${activeTab === tab ? 'bg-brand-indigo text-white' : 'text-brand-muted'}`}
+              >
                 {tab}
               </button>
             ))}
           </div>
+          <div
+            id={`panel-${activeTab.toLowerCase()}`}
+            role="tabpanel"
+            aria-labelledby={`tab-${activeTab.toLowerCase()}`}
+          >
           {activeTab === 'Brief' ? (
             <BriefPanel
               generatedBrief={generatedBrief}
@@ -240,6 +273,7 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
               );
             })
           )}
+          </div>
         </section>
       </div>
       <dialog

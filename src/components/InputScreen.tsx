@@ -4,6 +4,7 @@ import { analyzeRules, InputError } from '../core/analyze.js';
 import { sanitizeInput, validateInput } from '../core/text.js';
 import type { Analysis } from '../core/types.js';
 import { REQUEST_SAMPLES } from '../core/samples.js';
+import { copy } from '../core/copy.js';
 
 interface Props {
   text: string;
@@ -46,12 +47,12 @@ export function InputScreen({ text, onTextChange, onClear, onReview, onError, us
   return (
     <main id="main-content" className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
       <div className="mx-auto max-w-3xl">
-        <h1 className="text-3xl font-bold tracking-tight text-brand-ink sm:text-4xl">Paste the client&apos;s request</h1>
-        <p className="mt-3 text-brand-muted">One message or email. We&apos;ll show what&apos;s confirmed, what&apos;s unclear, and what&apos;s missing.</p>
+        <h1 className="text-3xl font-bold tracking-tight text-brand-ink sm:text-4xl">{copy.inputHeading}</h1>
+        <p className="mt-3 text-brand-muted">{copy.inputHelper}</p>
 
         <div className="mt-8">
           <div className="mb-2 rounded-lg bg-unclear-bg px-3 py-2 text-sm text-brand-ink">
-            <strong>Privacy:</strong> Don&apos;t paste private client details such as names, phone numbers or passwords. Your text is not stored.
+            <strong>Privacy:</strong> {copy.privacy}
           </div>
           <label htmlFor="request-text" className="block text-sm font-bold text-brand-ink">Client request</label>
           <textarea
