@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { generateBrief, generateChecklist } from '../core/brief.js';
+import { BriefPanel } from './BriefPanel.js';
 import type { Analysis, Finding, Status } from '../core/types.js';
 
 interface Props {
@@ -57,7 +59,13 @@ const statusLabel: Record<Status, string> = {
 export function ResultsScreen({ analysis, onBack, onStartOver }: Props) {
   const [filter, setFilter] = useState<Status | 'all'>('all');
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'Review' | 'Brief' | 'Questions'>('Review');
+  const [dirty, setDirty] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState<'back' | 'start-over' | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const segments = useMemo(() => makeSegments(analysis.text, analysis.findings), [analysis]);
+  const generatedBrief = useMemo(() => generateBrief(analysis), [analysis]);
+  const generatedChecklist = useMemo(() => generateChecklist(analysis), [analysis]);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -84,6 +92,23 @@ export function ResultsScreen({ analysis, onBack, onStartOver }: Props) {
     setActiveId(findingId);
     document.getElementById(`finding-${findingId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
+  const requestNavigation = (target: 'back' | 'start-over') => {
+    if (dirty) {
+      setPendingNavigation(target);
+      dialogRef.current?.showModal();
+    } else if (target === 'back') {
+      onBack();
+    } else {
+      onStartOver();
+    }
+  };
+  const confirmNavigation = () => {
+    const target = pendingNavigation;
+    setPendingNavigation(null);
+    dialogRef.current?.close();
+    if (target === 'back') onBack();
+    if (target === 'start-over') onStartOver();
+  };
 
   return (
     <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
@@ -93,8 +118,8 @@ export function ResultsScreen({ analysis, onBack, onStartOver }: Props) {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold">Request review</h1>
         <div className="flex gap-2">
-          <button type="button" onClick={onBack} className="min-h-11 rounded-input border border-brand-line px-4 py-2 font-bold">Edit request</button>
-          <button type="button" onClick={onStartOver} className="min-h-11 rounded-input px-4 py-2 font-bold text-brand-muted">Start over</button>
+          <button type="button" onClick={() => requestNavigation('back')} className="min-h-11 rounded-input border border-brand-line px-4 py-2 font-bold">Edit request</button>
+          <button type="button" onClick={() => requestNavigation('start-over')} className="min-h-11 rounded-input px-4 py-2 font-bold text-brand-muted">Start over</button>
         </div>
       </div>
       <div className="mb-6 flex flex-wrap gap-2" aria-label="Review filters">
@@ -142,13 +167,21 @@ export function ResultsScreen({ analysis, onBack, onStartOver }: Props) {
 
         <section aria-label="Tabbed review">
           <div role="tablist" aria-label="Review sections" className="mb-4 flex rounded-card border border-brand-line bg-white p-1">
-            {['Review', 'Brief', 'Questions'].map((tab) => (
-              <button type="button" role="tab" key={tab} aria-selected={tab === 'Review'} className={`min-h-11 flex-1 rounded-lg px-3 text-sm font-bold ${tab === 'Review' ? 'bg-brand-indigo text-white' : 'text-brand-muted'}`}>
+            {(['Review', 'Brief', 'Questions'] as const).map((tab) => (
+              <button type="button" role="tab" key={tab} aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)} className={`min-h-11 flex-1 rounded-lg px-3 text-sm font-bold ${activeTab === tab ? 'bg-brand-indigo text-white' : 'text-brand-muted'}`}>
                 {tab}
               </button>
             ))}
           </div>
-          {visible.length === 0 ? (
+          {activeTab === 'Brief' ? (
+            <BriefPanel
+              generatedBrief={generatedBrief}
+              generatedChecklist={generatedChecklist}
+              onDirtyChange={setDirty}
+            />
+          ) : activeTab === 'Questions' ? (
+            <div className="rounded-card border border-brand-line bg-white p-6 text-brand-muted">Questions panel is available in the next phase.</div>
+          ) : visible.length === 0 ? (
             <div className="rounded-card border border-brand-line bg-white p-6 text-brand-muted">No findings match this filter.</div>
           ) : (
             (['confirmed', 'unclear', 'missing'] as Status[]).map((status) => {
@@ -184,6 +217,17 @@ export function ResultsScreen({ analysis, onBack, onStartOver }: Props) {
           )}
         </section>
       </div>
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="discard-title"
+        className="rounded-card border border-brand-line bg-white p-6 text-brand-ink shadow-soft backdrop:bg-brand-ink/40"
+      >
+        <h2 id="discard-title" className="text-lg font-bold">You have edits that will be lost. Continue?</h2>
+        <div className="mt-5 flex justify-end gap-3">
+          <button type="button" onClick={() => { setPendingNavigation(null); dialogRef.current?.close(); }} className="min-h-11 rounded-input border border-brand-line px-4 py-2 font-bold">Cancel</button>
+          <button type="button" onClick={confirmNavigation} className="min-h-11 rounded-input bg-missing-fg px-4 py-2 font-bold text-white">Continue</button>
+        </div>
+      </dialog>
     </main>
   );
 }
