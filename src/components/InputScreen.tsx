@@ -11,9 +11,11 @@ interface Props {
   onClear: () => void;
   onReview: (analysis: Analysis) => void;
   onError: (message: string) => void;
+  useAi?: boolean;
+  onUseAiChange?: (value: boolean) => void;
 }
 
-export function InputScreen({ text, onTextChange, onClear, onReview, onError }: Props) {
+export function InputScreen({ text, onTextChange, onClear, onReview, onError, useAi = true, onUseAiChange }: Props) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [sampleOpen, setSampleOpen] = useState(false);
 
@@ -75,6 +77,10 @@ export function InputScreen({ text, onTextChange, onClear, onReview, onError }: 
         </div>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
+          <label className="flex min-h-11 items-center gap-2 rounded-input border border-brand-line bg-white px-4 py-2 text-sm font-semibold">
+            <input type="checkbox" checked={useAi} onChange={(event) => onUseAiChange?.(event.target.checked)} />
+            Use AI check
+          </label>
           <button type="button" onClick={submit} disabled={invalid} aria-describedby="request-helper" className="min-h-11 rounded-input bg-brand-indigo px-5 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
             Review request
           </button>

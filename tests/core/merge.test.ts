@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { analyzeRules } from '../../src/core/analyze.js';
+import { mergeModelFindings } from '../../src/core/merge.js';
+import type { ModelFinding } from '../../src/core/types.js';
+
+describe('mergeModelFindings', () => {
+  it('rejects fabricated quotes and vague confirmed evidence', () => {
+    const analysis = analyzeRules('Build a modern website quickly.');
+    const candidates: ModelFinding[] = [
+      { status: 'confirmed', category: 'feature', decision: 'core_features', label: 'Payments', quote: 'invented claim', reason: 'Not in text.', question: null },
+      { status: 'confirmed', category: 'style', decision: 'design_direction', label: 'Modern style', quote: 'modern', reason: 'Vague style.', question: null },
+    ];
+    const merged = mergeModelFindings(analysis, candidates);
+    expect(merged.added).toBe(0);
+    expect(merged.rejected).toBe(2);
+  });
+
+  it('accepts grounded exact evidence and rebuilds questions', () => {
+    const analysis = analyzeRules('Need a website. Dark mode is requested.');
+    const candidates: ModelFinding[] = [
+      { status: 'confirmed', category: 'feature', decision: 'core_features', label: 'Dark mode', quote: 'Dark mode', reason: 'The request explicitly includes dark mode.', question: null },
+    ];
+    const merged = mergeModelFindings(analysis, candidates);
+    expect(merged.analysis.mode).toBe('rules+ai');
+    expect(merged.added).toBeGreaterThanOrEqual(1);
+  });
+
+  it('caps missing candidates at three', () => {
+    const analysis = analyzeRules('Build a website.');
+    const candidates: ModelFinding[] = Array.from({ length: 5 }, (_, index) => ({
+      status: 'missing' as const,
+      category: 'other' as const,
+      decision: 'other' as const,
+      label: `Extra detail ${index}`,
+      quote: null,
+      reason: 'The request leaves this detail open.',
+      question: 'What detail should we confirm?',
+    }));
+    const merged = mergeModelFindings(analysis, candidates);
+    expect(merged.added).toBeLessThanOrEqual(3);
+  });
+
+  it('sanitises hostile markup', () => {
+    const analysis = analyzeRules('Build a website.');
+    const candidates: ModelFinding[] = [
+      { status: 'unclear', category: 'other', decision: 'other', label: 'Bad <script>alert(1)</script>', quote: 'website', reason: '```hostile```', question: '<b>What?</b>' },
+    ];
+    const merged = mergeModelFindings(analysis, candidates);
+    expect(JSON.stringify(merged.analysis)).not.toContain('<script>');
+  });
+});

@@ -8,6 +8,9 @@ interface Props {
   analysis: Analysis;
   onBack: () => void;
   onStartOver: () => void;
+  aiState?: 'idle' | 'running' | 'done';
+  aiNotice?: string | null;
+  onSkipAi?: () => void;
 }
 
 interface Segment {
@@ -57,7 +60,7 @@ const statusLabel: Record<Status, string> = {
   missing: 'Missing',
 };
 
-export function ResultsScreen({ analysis, onBack, onStartOver }: Props) {
+export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle', aiNotice, onSkipAi }: Props) {
   const [filter, setFilter] = useState<Status | 'all'>('all');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'Review' | 'Brief' | 'Questions'>('Review');
@@ -116,6 +119,15 @@ export function ResultsScreen({ analysis, onBack, onStartOver }: Props) {
       <div className="mb-6 rounded-card border border-brand-line bg-unclear-bg px-4 py-3 text-sm text-brand-ink">
         Draft for you to check. Nothing is sent to the client.
       </div>
+      {aiState === 'running' && (
+        <div className="mb-6 flex items-center justify-between gap-3 rounded-card border border-brand-line bg-brand-indigo-soft px-4 py-3 text-sm">
+          <span>AI check running…</span>
+          <button type="button" onClick={onSkipAi} className="min-h-11 rounded-input border border-brand-line bg-white px-3 py-2 font-bold">Skip AI check</button>
+        </div>
+      )}
+      {aiNotice && aiState === 'done' && (
+        <p aria-live="polite" className="mb-6 text-sm text-brand-muted">{aiNotice}</p>
+      )}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold">Request review</h1>
         <div className="flex gap-2">
@@ -138,7 +150,9 @@ export function ResultsScreen({ analysis, onBack, onStartOver }: Props) {
         {filter !== 'all' && (
           <button type="button" onClick={() => setFilter('all')} className="min-h-11 rounded-pill border border-brand-line px-4 py-2 text-sm font-bold">Show all</button>
         )}
-        <span className="ml-auto rounded-pill bg-brand-indigo-soft px-3 py-2 text-sm font-bold text-brand-indigo">Rule-based review</span>
+        <span className="ml-auto rounded-pill bg-brand-indigo-soft px-3 py-2 text-sm font-bold text-brand-indigo">
+          {analysis.mode === 'rules+ai' ? 'Rule-based + AI-checked' : 'Rule-based review'}
+        </span>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">

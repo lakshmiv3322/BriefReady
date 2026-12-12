@@ -1,0 +1,62 @@
+import type { callModel, ModelInput } from './openai.js';
+
+export type ModelCaller = callModel;
+
+export function getProvider(env: Record<string, string | undefined>): ModelCaller | null {
+  if (!env.AI_API_KEY || !env.AI_MODEL || env.AI_PROVIDER === 'none') return null;
+  if (env.AI_PROVIDER === 'gemini') return (async (input: ModelInput) => {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${env.AI_MODEL}:generateContent?key=${env.AI_API_KEY}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: input.system }] },
+        contents: [{ parts: [{ text: input.user }] }],
+        generationConfig: { temperature: 0, maxOutputTokens: 1500, responseMimeType: 'application/json' },
+      }),
+      signal: input.signal,
+    });
+    if (!response.ok) throw new Error('UPSTREAM');
+    const data = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+    return data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+  });
+  if (env.AI_PROVIDER === 'openai') return (async (input: ModelInput) => {
+    const base = (env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
+    const response = await fetch(`${base}/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.AI_API_KEY}` },
+      body: JSON.stringify({
+        model: env.AI_MODEL,
+        temperature: 0,
+        max_tokens: 1500,
+        response_format: { type: 'json_object' },
+        messages: [{ role: 'system', content: input.system }, { role: 'user', content: input.user }],
+      }),
+      signal: input.signal,
+    });
+    if (!response.ok) throw new Error('UPSTREAM');
+    const data = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
+    return data.choices?.[0]?.message?.content ?? '';
+  });
+  if (env.AI_PROVIDER === 'anthropic') return (async (input: ModelInput) => {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': env.AI_API_KEY ?? '',
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({
+        model: env.AI_MODEL,
+        temperature: 0,
+        max_tokens: 1500,
+        system: input.system,
+        messages: [{ role: 'user', content: input.user }],
+      }),
+      signal: input.signal,
+    });
+    if (!response.ok) throw new Error('UPSTREAM');
+    const data = await response.json() as { content?: Array<{ text?: string }> };
+    return data.content?.[0]?.text ?? '';
+  });
+  return null;
+}

@@ -6,6 +6,7 @@ export interface AppState {
   analysis: Analysis | null;
   aiState: 'idle' | 'running' | 'done';
   error: string | null;
+  aiNotice: string | null;
 }
 
 export type AppAction =
@@ -14,7 +15,9 @@ export type AppAction =
   | { type: 'review'; analysis: Analysis }
   | { type: 'back' }
   | { type: 'start-over' }
-  | { type: 'error'; message: string };
+  | { type: 'error'; message: string }
+  | { type: 'ai-running' }
+  | { type: 'ai-settle'; analysis: Analysis; notice: string };
 
 export const initialAppState: AppState = {
   screen: 'input',
@@ -22,6 +25,7 @@ export const initialAppState: AppState = {
   analysis: null,
   aiState: 'idle',
   error: null,
+  aiNotice: null,
 };
 
 export function appReducer(state: AppState, action: AppAction): AppState {
@@ -38,5 +42,9 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...initialAppState };
     case 'error':
       return { ...state, error: action.message };
+    case 'ai-running':
+      return { ...state, aiState: 'running', aiNotice: null };
+    case 'ai-settle':
+      return { ...state, aiState: 'done', analysis: action.analysis, aiNotice: action.notice };
   }
 }
