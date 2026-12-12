@@ -241,15 +241,22 @@ interface Match {
 
 function findMatches(text: string): Match[] {
   const matches: Match[] = [];
+  const perEntryCounts = new Map<VagueEntry, number>();
 
   for (const entry of entries) {
+    if (matches.length >= 50) break;
     entry.pattern.lastIndex = 0;
     let match = entry.pattern.exec(text);
     while (match !== null) {
       const quote = match[0];
       if (quote.length >= 2) {
-        matches.push({ start: match.index, end: match.index + quote.length, entry, quote });
+        const count = perEntryCounts.get(entry) ?? 0;
+        if (count < 3) {
+          matches.push({ start: match.index, end: match.index + quote.length, entry, quote });
+          perEntryCounts.set(entry, count + 1);
+        }
       }
+      if (matches.length >= 50) break;
       if (match[0].length === 0) {
         entry.pattern.lastIndex += 1;
       }

@@ -27,6 +27,7 @@ function ensureUniqueAndValid(text: string, findings: Finding[]): Finding[] {
       if (located) {
         candidate = { ...finding, start: located.start, end: located.end };
       }
+
     }
     if (validateFinding(text, candidate) !== null) continue;
     seen.add(candidate.id);
@@ -35,38 +36,30 @@ function ensureUniqueAndValid(text: string, findings: Finding[]): Finding[] {
   return valid;
 }
 
+export function runStage<T>(fallback: T, stage: () => T): T {
+  try {
+    return stage();
+  } catch {
+    return fallback;
+  }
+}
+
 export function analyzeRules(rawText: string): Analysis {
   const text = sanitizeInput(rawText);
   const input = validateInput(text);
   if (input.ok === false) throw new InputError(input.reason);
 
-  let vague: Finding[] = [];
-  let extracted: ReturnType<typeof extractConfirmed>;
-  let missing: Finding[] = [];
-  let questions: Analysis['questions'] = [];
-
-  try {
-    vague = findVagueTerms(text);
-  } catch {
-    vague = [];
-  }
-  try {
-    extracted = extractConfirmed(text);
-  } catch {
-    extracted = { projectType: null, findings: [] };
-  }
-  try {
-    missing = evaluateDecisions(text, extracted.projectType, extracted.findings, vague);
-  } catch {
-    missing = [];
-  }
+  const vague: Finding[] = runStage([], () => findVagueTerms(text));
+  const extracted: ReturnType<typeof extractConfirmed> = runStage(
+    { projectType: null, findings: [] },
+    () => extractConfirmed(text),
+  );
+  const missing: Finding[] = runStage([], () =>
+    evaluateDecisions(text, extracted.projectType, extracted.findings, vague),
+  );
 
   const combined = ensureUniqueAndValid(text, [...extracted.findings, ...vague, ...missing]);
-  try {
-    questions = buildQuestions(combined);
-  } catch {
-    questions = [];
-  }
+  const questions: Analysis['questions'] = runStage([], () => buildQuestions(combined));
 
   const quoted = combined
     .filter((finding): finding is Finding & { start: number; end: number } =>
