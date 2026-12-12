@@ -1,0 +1,189 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Analysis, Finding, Status } from '../core/types.js';
+
+interface Props {
+  analysis: Analysis;
+  onBack: () => void;
+  onStartOver: () => void;
+}
+
+interface Segment {
+  text: string;
+  start: number;
+  end: number;
+  status: Status | null;
+  findingIds: string[];
+}
+
+function makeSegments(text: string, findings: Finding[]): Segment[] {
+  const quotes = findings.filter(
+    (finding): finding is Finding & { start: number; end: number } =>
+      finding.start !== null && finding.end !== null,
+  );
+  const boundaries = new Set<number>([0, text.length]);
+  for (const finding of quotes) {
+    boundaries.add(finding.start);
+    boundaries.add(finding.end);
+  }
+  const sorted = [...boundaries].sort((a, b) => a - b);
+  const segments: Segment[] = [];
+  for (let index = 0; index < sorted.length - 1; index += 1) {
+    const start = sorted[index] ?? 0;
+    const end = sorted[index + 1] ?? start;
+    const related = quotes.filter((finding) => finding.start < end && finding.end > start);
+    const status: Status | null =
+      related.some((finding) => finding.status === 'unclear')
+        ? 'unclear'
+        : related.some((finding) => finding.status === 'confirmed')
+          ? 'confirmed'
+          : null;
+    segments.push({
+      text: text.slice(start, end),
+      start,
+      end,
+      status,
+      findingIds: related.map((finding) => finding.id),
+    });
+  }
+  return segments;
+}
+
+const statusLabel: Record<Status, string> = {
+  confirmed: 'Confirmed',
+  unclear: 'Unclear',
+  missing: 'Missing',
+};
+
+export function ResultsScreen({ analysis, onBack, onStartOver }: Props) {
+  const [filter, setFilter] = useState<Status | 'all'>('all');
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const segments = useMemo(() => makeSegments(analysis.text, analysis.findings), [analysis]);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
+
+  if (!analysis.isProjectRequest) {
+    return (
+      <main id="main-content" className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
+        <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-bold">This doesn&apos;t look like a project request yet</h1>
+        <p className="mt-4 text-brand-muted">Paste a message that says what the client wants built or made.</p>
+        <button type="button" onClick={onBack} className="mt-6 min-h-11 rounded-input bg-brand-indigo px-5 py-3 font-bold text-white">Back to input</button>
+      </main>
+    );
+  }
+
+  const counts = {
+    confirmed: analysis.findings.filter((finding) => finding.status === 'confirmed').length,
+    unclear: analysis.findings.filter((finding) => finding.status === 'unclear').length,
+    missing: analysis.findings.filter((finding) => finding.status === 'missing').length,
+  };
+  const visible = analysis.findings.filter((finding) => filter === 'all' || finding.status === filter);
+  const scrollToCard = (findingId: string) => {
+    setActiveId(findingId);
+    document.getElementById(`finding-${findingId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  return (
+    <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mb-6 rounded-card border border-brand-line bg-unclear-bg px-4 py-3 text-sm text-brand-ink">
+        Draft for you to check. Nothing is sent to the client.
+      </div>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold">Request review</h1>
+        <div className="flex gap-2">
+          <button type="button" onClick={onBack} className="min-h-11 rounded-input border border-brand-line px-4 py-2 font-bold">Edit request</button>
+          <button type="button" onClick={onStartOver} className="min-h-11 rounded-input px-4 py-2 font-bold text-brand-muted">Start over</button>
+        </div>
+      </div>
+      <div className="mb-6 flex flex-wrap gap-2" aria-label="Review filters">
+        {(['confirmed', 'unclear', 'missing'] as Status[]).map((status) => (
+          <button
+            type="button"
+            key={status}
+            aria-pressed={filter === status}
+            onClick={() => setFilter(filter === status ? 'all' : status)}
+            className={`min-h-11 rounded-pill px-4 py-2 text-sm font-bold ${filter === status ? 'bg-brand-indigo text-white' : status === 'confirmed' ? 'bg-confirmed-bg text-confirmed-fg' : status === 'unclear' ? 'bg-unclear-bg text-unclear-fg' : 'bg-missing-bg text-missing-fg'}`}
+          >
+            {statusLabel[status]} {counts[status]}
+          </button>
+        ))}
+        {filter !== 'all' && (
+          <button type="button" onClick={() => setFilter('all')} className="min-h-11 rounded-pill border border-brand-line px-4 py-2 text-sm font-bold">Show all</button>
+        )}
+        <span className="ml-auto rounded-pill bg-brand-indigo-soft px-3 py-2 text-sm font-bold text-brand-indigo">Rule-based review</span>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="h-fit rounded-card border border-brand-line bg-white p-5 shadow-soft lg:sticky lg:top-6" aria-labelledby="original-heading">
+          <h2 id="original-heading" className="text-lg font-bold">Original request</h2>
+          <div data-testid="original-text" className="mt-4 whitespace-pre-wrap break-words text-sm leading-7 text-brand-ink">
+            {segments.map((segment, index) =>
+              segment.status ? (
+                <button
+                  type="button"
+                  key={`${segment.start}-${index}`}
+                  className={`cursor-pointer rounded px-0.5 ${segment.status === 'confirmed' ? 'bg-confirmed-mark' : 'bg-unclear-mark'} ${activeId && segment.findingIds.includes(activeId) ? 'ring-2 ring-brand-indigo' : ''}`}
+                  onClick={() => {
+                    const findingId = segment.findingIds[0];
+                    if (findingId) scrollToCard(findingId);
+                  }}
+                  aria-label={`${statusLabel[segment.status]}: ${segment.text}`}
+                >
+                  {segment.text}
+                </button>
+              ) : (
+                <span key={`${segment.start}-${index}`}>{segment.text}</span>
+              ),
+            )}
+          </div>
+        </section>
+
+        <section aria-label="Tabbed review">
+          <div role="tablist" aria-label="Review sections" className="mb-4 flex rounded-card border border-brand-line bg-white p-1">
+            {['Review', 'Brief', 'Questions'].map((tab) => (
+              <button type="button" role="tab" key={tab} aria-selected={tab === 'Review'} className={`min-h-11 flex-1 rounded-lg px-3 text-sm font-bold ${tab === 'Review' ? 'bg-brand-indigo text-white' : 'text-brand-muted'}`}>
+                {tab}
+              </button>
+            ))}
+          </div>
+          {visible.length === 0 ? (
+            <div className="rounded-card border border-brand-line bg-white p-6 text-brand-muted">No findings match this filter.</div>
+          ) : (
+            (['confirmed', 'unclear', 'missing'] as Status[]).map((status) => {
+              const findings = visible.filter((finding) => finding.status === status);
+              if (findings.length === 0) return null;
+              return (
+                <div key={status} className="mb-6">
+                  <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-brand-muted">{statusLabel[status]}</h2>
+                  <div className="space-y-3">
+                    {findings.map((finding) => (
+                      <button
+                        type="button"
+                        id={`finding-${finding.id}`}
+                        key={finding.id}
+                        onClick={() => scrollToCard(finding.id)}
+                        className={`block w-full text-left rounded-card border p-4 ${activeId === finding.id ? 'border-brand-indigo ring-2 ring-brand-indigo-soft' : 'border-brand-line'} ${status === 'confirmed' ? 'bg-confirmed-bg' : status === 'unclear' ? 'bg-unclear-bg' : 'bg-missing-bg'}`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-bold">{statusLabel[status]}</span>
+                          <h3 className="font-bold">{finding.label}</h3>
+                        </div>
+                        <blockquote className="mt-3 border-l-2 border-brand-indigo-soft pl-3 text-sm">
+                          {finding.quote ?? 'Not mentioned in the request'}
+                        </blockquote>
+                        <p className="mt-2 text-sm text-brand-muted">{finding.reason}</p>
+                        {finding.question && <p className="mt-2 text-sm font-semibold">{finding.question}</p>}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}

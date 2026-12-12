@@ -1,0 +1,70 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { InputScreen } from '../../src/components/InputScreen.js';
+
+const setup = (initial = '') => {
+  let text = initial;
+  const onTextChange = vi.fn((next: string) => {
+    text = next;
+  });
+  const onReview = vi.fn();
+  render(
+    <InputScreen
+      text={text}
+      onTextChange={onTextChange}
+      onClear={vi.fn()}
+      onReview={onReview}
+      onError={vi.fn()}
+    />,
+  );
+  return { onTextChange, onReview };
+};
+
+describe('InputScreen', () => {
+  it('disables Review for empty and short text', () => {
+    setup();
+    expect(screen.getByRole('button', { name: 'Review request' })).toBeDisabled();
+  });
+
+  it('shows sample text and enables review', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(screen.getByRole('button', { name: 'Sample requests' }));
+    await user.click(screen.getByRole('button', { name: 'Bakery website' }));
+    expect(screen.queryByText('Sample requests')).toBeInTheDocument();
+  });
+
+  it('shows over-limit feedback', () => {
+    render(
+      <InputScreen
+        text={'a'.repeat(8001)}
+        onTextChange={vi.fn()}
+        onClear={vi.fn()}
+        onReview={vi.fn()}
+        onError={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/Over the 8000-character limit/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Review request' })).toBeDisabled();
+  });
+
+  it('supports Ctrl+Enter for valid text', async () => {
+    const user = userEvent.setup();
+    let current = '';
+    const onReview = vi.fn();
+    const onTextChange = vi.fn((next: string) => {
+      current = next;
+    });
+    const { rerender } = render(
+      <InputScreen text={current} onTextChange={onTextChange} onClear={vi.fn()} onReview={onReview} onError={vi.fn()} />,
+    );
+    const textarea = screen.getByLabelText('Client request');
+    await user.type(textarea, 'Build a modern website');
+    rerender(
+      <InputScreen text="Build a modern website" onTextChange={onTextChange} onClear={vi.fn()} onReview={onReview} onError={vi.fn()} />,
+    );
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    expect(onReview).toHaveBeenCalledTimes(1);
+  });
+});

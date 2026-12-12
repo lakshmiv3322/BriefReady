@@ -1,0 +1,32 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { analyzeRules } from '../../src/core/analyze.js';
+import { ResultsScreen } from '../../src/components/ResultsScreen.js';
+import { REQUEST_SAMPLES } from '../../src/core/samples.js';
+
+describe('ResultsScreen', () => {
+  it('shows counts and can filter Unclear findings', () => {
+    const first = REQUEST_SAMPLES[0];
+    if (!first) throw new Error('Missing sample');
+    const analysis = analyzeRules(first.text);
+    render(<ResultsScreen analysis={analysis} onBack={vi.fn()} onStartOver={vi.fn()} />);
+    expect(screen.getByRole('heading', { name: 'Request review' })).toBeInTheDocument();
+    const unclear = screen.getByRole('button', { name: /^Unclear \d+$/ });
+    fireEvent.click(unclear);
+    expect(unclear).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('renders original text exactly as highlighted segments', () => {
+    const first = REQUEST_SAMPLES[0];
+    if (!first) throw new Error('Missing sample');
+    const analysis = analyzeRules(first.text);
+    render(<ResultsScreen analysis={analysis} onBack={vi.fn()} onStartOver={vi.fn()} />);
+    expect(screen.getByTestId('original-text').textContent).toBe(analysis.text);
+  });
+
+  it('shows friendly not-a-request state', () => {
+    const analysis = analyzeRules('hello, are you free tomorrow?');
+    render(<ResultsScreen analysis={analysis} onBack={vi.fn()} onStartOver={vi.fn()} />);
+    expect(screen.getByRole('heading', { name: /doesn't look like a project request yet/i })).toBeInTheDocument();
+  });
+});

@@ -6,6 +6,6 @@ describe('App', () => {
   it('renders the BriefReady heading', () => {
     render(<App />);
 
-    expect(screen.getByRole('heading', { name: 'BriefReady' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: "Paste the client's request" })).toBeInTheDocument();
   });
 });
