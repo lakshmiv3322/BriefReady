@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { generateBrief, generateChecklist } from '../core/brief.js';
 import { BriefPanel } from './BriefPanel.js';
+import { QuestionsPanel } from './QuestionsPanel.js';
 import type { Analysis, Finding, Status } from '../core/types.js';
 
 interface Props {
@@ -180,7 +181,17 @@ export function ResultsScreen({ analysis, onBack, onStartOver }: Props) {
               onDirtyChange={setDirty}
             />
           ) : activeTab === 'Questions' ? (
-            <div className="rounded-card border border-brand-line bg-white p-6 text-brand-muted">Questions panel is available in the next phase.</div>
+            <QuestionsPanel
+              questions={analysis.questions}
+              findings={analysis.findings}
+              onJumpToFinding={(findingId) => {
+                setActiveTab('Review');
+                setActiveId(findingId);
+                window.setTimeout(() => {
+                  document.getElementById(`finding-${findingId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 0);
+              }}
+            />
           ) : visible.length === 0 ? (
             <div className="rounded-card border border-brand-line bg-white p-6 text-brand-muted">No findings match this filter.</div>
           ) : (
