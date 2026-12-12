@@ -1,0 +1,252 @@
+import { validateFinding } from './quotes.js';
+import type { Category, DecisionId, Finding, ProjectType } from './types.js';
+
+const projectPatterns: Array<{ pattern: RegExp; type: ProjectType; label: string }> = [
+  { pattern: /\b(?:landing\s+page)\b/iu, type: 'landing_page', label: 'Landing page' },
+  { pattern: /\b(?:mobile\s+app|i(?:os|android)\s+app)\b/iu, type: 'mobile_app', label: 'Mobile app' },
+  { pattern: /\b(?:web\s+app|portal|saas|platform)\b/iu, type: 'web_app', label: 'Web app' },
+  { pattern: /\b(?:online\s+store|e-?commerce|shop|marketplace)\b/iu, type: 'ecommerce', label: 'Online store' },
+  { pattern: /\b(?:brand\s+identity|logo|branding)\b/iu, type: 'logo_branding', label: 'Brand identity' },
+  { pattern: /\b(?:poster|flyer|banner|social\s+media\s+graphics)\b/iu, type: 'graphic_design', label: 'Graphic design' },
+  { pattern: /\b(?:video|reel|animation)\b/iu, type: 'video', label: 'Video' },
+  { pattern: /\b(?:article|copywriting|script|blog\s+post)\b/iu, type: 'writing', label: 'Written content' },
+  { pattern: /\b(?:dashboard|analytics\s+report)\b/iu, type: 'dashboard', label: 'Dashboard' },
+  { pattern: /\b(?:portfolio|blog|company\s+site|website)\b/iu, type: 'website', label: 'Website' },
+  { pattern: /\bapp\b/iu, type: 'mobile_app', label: 'App' },
+];
+
+const featurePatterns: Array<{ pattern: RegExp; label: string; decision: DecisionId | null }> = [
+  { pattern: /\bonline\s+ordering\b/iu, label: 'Online ordering', decision: 'core_features' },
+  { pattern: /\b(?:order\s+online)\b/iu, label: 'Online ordering', decision: 'core_features' },
+  { pattern: /\b(?:payment\s+button|payment\s+gateway|pay\s+online|payments?)\b/iu, label: 'Payments', decision: 'payments' },
+  { pattern: /\b(?:checkout)\b/iu, label: 'Checkout', decision: 'payments' },
+  { pattern: /\b(?:shopping\s+cart|cart)\b/iu, label: 'Shopping cart', decision: 'core_features' },
+  { pattern: /\b(?:log\s*in|sign\s+in|accounts?|user\s+accounts?)\b/iu, label: 'User accounts', decision: 'core_features' },
+  { pattern: /\b(?:signup\s+form|sign\s+up|registration)\b/iu, label: 'Signup form', decision: 'core_features' },
+  { pattern: /\b(?:booking|appointments?|reservations?|online\s+booking)\b/iu, label: 'Booking', decision: 'core_features' },
+  { pattern: /\b(?:contact\s+form)\b/iu, label: 'Contact form', decision: 'core_features' },
+  { pattern: /\b(?:newsletter)\b/iu, label: 'Newsletter', decision: 'core_features' },
+  { pattern: /\b(?:search)\b/iu, label: 'Search', decision: 'core_features' },
+  { pattern: /\b(?:admin\s+panel|CMS|dashboard\s+for\s+admins)\b/iu, label: 'Admin panel', decision: 'core_features' },
+  { pattern: /\b(?:blog)\b/iu, label: 'Blog', decision: 'core_features' },
+  { pattern: /\b(?:gallery|portfolio)\b/iu, label: 'Gallery', decision: 'core_features' },
+  { pattern: /\b(?:multilingual|multiple\s+languages)\b/iu, label: 'Multilingual', decision: 'core_features' },
+  { pattern: /\b(?:analytics)\b/iu, label: 'Analytics', decision: 'core_features' },
+  { pattern: /\b(?:live\s+chat|chatbot)\b/iu, label: 'Live chat', decision: 'core_features' },
+  { pattern: /\b(?:reviews?|testimonials?)\b/iu, label: 'Reviews', decision: 'core_features' },
+  { pattern: /\b(?:WhatsApp\s+button)\b/iu, label: 'WhatsApp button', decision: 'core_features' },
+  { pattern: /\b(?:maps?|location)\b/iu, label: 'Map', decision: 'core_features' },
+  { pattern: /\b(?:social\s+media\s+links?|social\s+links?)\b/iu, label: 'Social links', decision: 'core_features' },
+  { pattern: /\b(?:SEO)\b/iu, label: 'SEO', decision: 'core_features' },
+];
+
+function isNegated(text: string, index: number): boolean {
+  const before = text.slice(Math.max(0, index - 24), index).toLowerCase();
+  return /\b(?:no|not|without)\b\s*$/.test(before) ||
+    /\b(?:don't|dont|doesn't|doesnt|do\s+not|does\s+not)\s+(?:need|want)\b/.test(before);
+}
+
+function isQuestionSentence(text: string, index: number): boolean {
+  const start = text.lastIndexOf('\n', index);
+  const lineStart = start >= 0 ? start + 1 : 0;
+  const periodStart = text.lastIndexOf('.', index);
+  const sentenceStart = periodStart >= lineStart ? periodStart + 1 : lineStart;
+  const newlineEnd = text.indexOf('\n', index);
+  const periodEnd = text.indexOf('.', index);
+  const questionEnd = text.indexOf('?', index);
+  const possibleEnds = [newlineEnd, periodEnd, questionEnd].filter((end) => end >= 0);
+  const sentenceEnd = possibleEnds.length > 0 ? Math.min(...possibleEnds) : text.length;
+  return text.slice(sentenceStart, sentenceEnd + 1).includes('?');
+}
+
+function createFinding(
+  text: string,
+  start: number,
+  end: number,
+  label: string,
+  category: Category,
+  decision: DecisionId | null,
+  reason: string,
+  id: string,
+): Finding | null {
+  const quote = text.slice(start, end);
+  const finding: Finding = {
+    id,
+    status: 'confirmed',
+    category,
+    decision,
+    label,
+    quote,
+    start,
+    end,
+    reason,
+    question: null,
+    source: 'rule',
+  };
+  return validateFinding(text, finding) === null ? finding : null;
+}
+
+export function extractConfirmed(text: string): { projectType: ProjectType | null; findings: Finding[] } {
+  const findings: Finding[] = [];
+  let projectType: ProjectType | null = null;
+  for (const candidate of projectPatterns) {
+    if (candidate.type === 'logo_branding' && /\b(?:website|landing\s+page|app|shop)\b/iu.test(text)) continue;
+    const matchIndex = text.search(candidate.pattern);
+    if (matchIndex < 0) continue;
+    const matchLength = text.slice(matchIndex).match(candidate.pattern)?.[0].length ?? candidate.label.length;
+    const sentenceIndex = text.lastIndexOf('\n', matchIndex);
+    const sentenceStart = sentenceIndex >= 0 ? sentenceIndex + 1 : 0;
+    const prior = text.slice(sentenceStart, matchIndex).toLowerCase();
+    if (/don't|dont|doesn't|doesnt|no\b|\bnot\b/.test(prior)) continue;
+
+    projectType = candidate.type;
+    let quoteStart = matchIndex;
+    let quoteEnd = matchIndex + matchLength;
+    if (candidate.type !== 'logo_branding' && candidate.type !== 'graphic_design') {
+      const prefix = text.slice(Math.max(sentenceStart, matchIndex - 18), matchIndex);
+      const prefixMatch = prefix.match(/(?:\b(?:need|want|build|create|design|make)\s+(?:an?|a|the)?\s*)$/iu);
+      if (prefixMatch) {
+        quoteStart = matchIndex - prefixMatch[0].length;
+      }
+    }
+
+    if (candidate.type === 'website') {
+      const subjectStart = text.toLowerCase().indexOf(' for ', matchIndex);
+      const subjectWith = text.toLowerCase().indexOf(' with ', matchIndex);
+      if (subjectStart >= 0 && (subjectWith < 0 || subjectStart < subjectWith)) {
+        const subjectEnd = subjectWith >= 0 ? subjectWith : text.search(/[,.!?]/u);
+        if (subjectEnd > subjectStart) {
+          quoteEnd = subjectEnd;
+        }
+        quoteStart = matchIndex;
+      }
+      if (/landing\s+page/iu.test(text)) projectType = 'landing_page';
+    }
+
+    const phrase = text.slice(quoteStart, quoteEnd).trim();
+    const found = createFinding(
+      text,
+      quoteStart,
+      quoteStart + phrase.length,
+      candidate.label,
+      'project',
+      null,
+      'The request explicitly names this deliverable.',
+      `rule-confirmed-project-${projectType}`,
+    );
+    if (found) findings.push(found);
+    break;
+  }
+
+  for (const feature of featurePatterns) {
+    const matchIndex = text.search(feature.pattern);
+    if (matchIndex < 0) continue;
+    if (isNegated(text, matchIndex) || isQuestionSentence(text, matchIndex)) continue;
+    const matchLength = text.slice(matchIndex).match(feature.pattern)?.[0].length ?? feature.label.length;
+    const found = createFinding(
+      text,
+      matchIndex,
+      matchIndex + matchLength,
+      feature.label,
+      'feature',
+      feature.decision,
+      'The request explicitly includes this feature.',
+      `rule-confirmed-feature-${matchIndex}-${feature.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+    );
+    if (found) findings.push(found);
+  }
+
+  const quantityPatterns: Array<{ pattern: RegExp; label: string; category: Category; decision: DecisionId }> = [
+    { pattern: /\b(?:5|five|10|ten|[1-9]|one|two|three|four|six|seven|eight|nine|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\s+(?:pages|screens)\b/iu, label: 'Explicit page or screen count', category: 'scope', decision: 'scope_pages' },
+    { pattern: /\b(?:two|three|four|five|[1-9]|10|ten)\s+rounds?\s+of\s+revisions?\b/iu, label: 'Revision rounds', category: 'constraint', decision: 'revisions' },
+  ];
+  for (const quantity of quantityPatterns) {
+    const matchIndex = text.search(quantity.pattern);
+    if (matchIndex < 0) continue;
+    const matchLength = text.slice(matchIndex).match(quantity.pattern)?.[0].length ?? quantity.label.length;
+    const found = createFinding(text, matchIndex, matchIndex + matchLength, quantity.label, quantity.category, quantity.decision,
+      'The request gives an explicit quantity.', `rule-confirmed-${quantity.decision}-${matchIndex}`);
+    if (found) findings.push(found);
+  }
+
+  const namedPageMatch = text.match(/\(([^)]*(?:Home|Work|About|Services|Contact|Blog|Dashboard|Gallery)[^)]*)\)/iu);
+  if (namedPageMatch?.index !== undefined) {
+    const quote = namedPageMatch[1] ?? '';
+    const start = namedPageMatch.index + 1;
+    const found = createFinding(text, start, start + quote.length, `Named pages: ${quote}`, 'scope', 'scope_pages',
+      'The request names the required pages or screens.', `rule-confirmed-pages-${start}`);
+    if (found) findings.push(found);
+  }
+
+  const deadlineMatch = text.match(/\b(?:deadline\s+(?:is|of)?|by|before|due|launch(?:ed)?\s+(?:on|by)|live\s+by)\s*([^\n,.!?]{2,40})/iu);
+  if (deadlineMatch?.index !== undefined) {
+    const dateMatch = deadlineMatch[0].match(/\b(?:\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4}|[A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/iu);
+    if (dateMatch?.index !== undefined) {
+      const start = text.indexOf(dateMatch[0], deadlineMatch.index);
+      const found = createFinding(text, start, start + dateMatch[0].length, 'Deadline', 'date', 'deadline',
+        'The request gives an explicit deadline date.', `rule-confirmed-deadline-${start}`);
+      if (found) findings.push(found);
+    }
+  }
+
+  const budgetMatch = text.match(/(?:₹|Rs\.?|INR|[$€£])\s*\d[\d,]*(?:\.\d+)?(?:\s*(?:k|lakh|lakhs|crore))?/iu);
+  if (budgetMatch?.index !== undefined) {
+    const found = createFinding(text, budgetMatch.index, budgetMatch.index + budgetMatch[0].length, 'Budget',
+      'budget', 'budget', 'The request states an explicit amount.', `rule-confirmed-budget-${budgetMatch.index}`);
+    if (found) findings.push(found);
+  }
+
+  const responsibilityPhrases = [
+    /\bI(?:'|’)ll\s+(?:send|provide|supply|share)\b[^.!?\n]{0,100}/iu,
+    /\bI\s+will\s+(?:send|provide|supply|share|write)\b[^.!?\n]{0,100}/iu,
+    /\bwe(?:'|’)ll\s+(?:send|provide|supply|share)\b[^.!?\n]{0,100}/iu,
+    /\bwe\s+will\s+(?:send|provide|supply|share)\b[^.!?\n]{0,100}/iu,
+    /\b(?:you\s+(?:will|should)|builder)\s+(?:write|create|provide)\b[^.!?\n]{0,100}/iu,
+  ];
+  for (const responsibility of responsibilityPhrases) {
+    const match = text.match(responsibility);
+    if (match?.index === undefined) continue;
+    const matchIndex = match.index;
+    const quote = match[0];
+    const client = /\b(?:I'll|I’ll|I\s+will|we'll|we’ll|we\s+will)\b/iu.test(quote);
+    const found = createFinding(text, matchIndex, matchIndex + quote.length,
+      client ? 'Client provides assets or content' : 'Builder writes content',
+      'responsibility', 'content_owner',
+      'The request assigns responsibility for content or assets.',
+      `rule-confirmed-responsibility-${matchIndex}`);
+    if (found) findings.push(found);
+  }
+
+  const platformMatch = text.match(/\b(?:WordPress|Shopify|Wix|Webflow|React|Figma|Flutter|Android|iOS|Stripe|Razorpay|PayPal|UPI)\b/iu);
+  if (platformMatch?.index !== undefined) {
+    const found = createFinding(text, platformMatch.index, platformMatch.index + platformMatch[0].length,
+      'Platform or tool', 'constraint', 'platform_tech',
+      'The request names an explicit platform or tool.',
+      `rule-confirmed-platform-${platformMatch.index}`);
+    if (found) findings.push(found);
+  }
+
+  const audienceMatch = text.match(/\b(?:for\s+(?:our\s+|my\s+)?)(customers?|students?|kids|children|users?|patients?|photography\s+business)\b/iu);
+  if (audienceMatch?.index !== undefined) {
+    const found = createFinding(text, audienceMatch.index, audienceMatch.index + audienceMatch[0].length,
+      'Target audience', 'audience', 'audience',
+      'The request identifies an audience.',
+      `rule-confirmed-audience-${audienceMatch.index}`);
+    if (found) findings.push(found);
+  }
+
+  const doneMatch = text.match(/\b(?:done\s+when|approved\s+by|acceptance|sign-off|ready\s+when)[^\n.!?]+/iu);
+  if (doneMatch?.index !== undefined) {
+    const found = createFinding(text, doneMatch.index, doneMatch.index + doneMatch[0].length,
+      'Definition of done', 'scope', 'definition_of_done',
+      'The request defines an acceptance condition.',
+      `rule-confirmed-done-${doneMatch.index}`);
+    if (found) findings.push(found);
+  }
+
+  const unique = new Map<string, Finding>();
+  for (const finding of findings) {
+    if (!unique.has(finding.id)) unique.set(finding.id, finding);
+  }
+  return { projectType, findings: [...unique.values()] };
+}
