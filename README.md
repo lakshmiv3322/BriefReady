@@ -11,6 +11,7 @@ BriefReady helps freelancers and small teams turn one project request from chat 
 Replace these placeholders with screenshots from the deployed app. Use sample requests or redact client information.
 
 - `[Screenshot: Input screen with the privacy note and sample menu]`
+- `[Screenshot: Landing hero showing the bakery example and Try bakery example action]`
 - `[Screenshot: Review screen showing original wording, highlighted evidence, and Confirmed / Unclear / Missing findings]`
 - `[Screenshot: Editable brief and checklist with unresolved items marked To be confirmed]`
 - `[Screenshot: Prioritised, editable client questions and copy controls]`
@@ -29,6 +30,7 @@ Replace these placeholders with screenshots from the deployed app. Use sample re
 - Prepare an editable Alignment Pack with confirmed scope, open decisions, priority questions, and a checklist. Copy or print it without including the original request.
 - Explore curated **Expectation Gap** readings for vague terms. Each interpretation is clearly illustrative and never changes the underlying Confirmed / Unclear / Missing evidence.
 - Track high-impact open decisions in a memory-only **Kickoff Readiness** work queue. Statuses do not silently change the review evidence.
+- Preview the workflow in an animated bakery example; skip or replay it, respect reduced-motion preferences, and load the sample without automatically starting a review.
 - Use the rules engine without a configured model provider.
 
 ## Run locally
@@ -144,10 +146,10 @@ For details, see [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
 
 ## Verification snapshot
 
-Latest Phase 14 verification:
+Latest verification:
 
-- `npm run check`: passed; 20 unit-test files and 85 tests passed, TypeScript and ESLint passed, production build completed, and 11 output files passed the secret scan.
-- `npm run test:e2e`: passed; 2 Chromium smoke tests, including editing/copy actions and a 320 px viewport check.
+- `npm run check`: passed; 26 unit-test files and 119 tests passed, TypeScript and ESLint passed, production build completed, and 11 output files passed the secret scan.
+- `npm run test:e2e`: passed; 4 Chromium smoke tests, including the landing example, reduced-motion behavior, editing/copy actions, and a 320 px viewport check.
 - Production preview API: returned HTTP 200 with `{"ok":false,"code":"DISABLED"}` when AI was unconfigured.
 - Browser smoke under the configured Content Security Policy: app and local fonts loaded, review completed, with no browser console or page errors.
 

@@ -15,16 +15,16 @@ npm run test:e2e
 
 ## Latest verified results
 
-Phase 14 verification:
+Latest verification:
 
 | Check                                        | Result                                                             |
 | -------------------------------------------- | ------------------------------------------------------------------ |
 | ESLint                                       | Pass                                                               |
 | TypeScript app and NodeNext server checks    | Pass                                                               |
-| Vitest                                       | 20 files, 85 tests passed                                          |
+| Vitest                                       | 26 files, 119 tests passed                                         |
 | Production build                             | Pass                                                               |
 | Production output secret scan                | Pass; 11 files scanned                                             |
-| Playwright Chromium                          | 2 smoke tests passed                                               |
+| Playwright Chromium                          | 4 smoke tests passed                                               |
 | Built app under the configured CSP           | Pass; review flow, local font loading, and browser console checked |
 | Vite preview `/api/analyze` with AI disabled | HTTP 200, `DISABLED` JSON response                                 |
 
@@ -45,8 +45,8 @@ The ErrorBoundary test intentionally renders a throwing component and suppresses
 | Security invariants      | No storage APIs or unsafe HTML APIs in app source; no `console.log`/`console.debug`, TODO/FIXME, or unsafe `any` markers                          | `tests/security.test.ts`                                           |
 | Accessibility            | Colour contrast thresholds                                                                                                                        | `tests/accessibility.test.ts`                                      |
 | UI flows                 | Review filters and original quote rendering; brief/question editing and copying; friendly invalid-request and error-boundary states               | `tests/components/`, `tests/hooks/`                                |
-| Product polish           | Editable Alignment Pack; original-request exclusion; print-only packing; curated Expectation Gap readings; in-memory kickoff tracker            | `tests/components/AlignmentPack.test.tsx`, `tests/components/ResultsScreen.test.tsx`, `tests/e2e/smoke.spec.ts` |
-| Browser smoke            | Review, brief edit/copy, question copy, no console error/warning, 320 px width, keyboard tab movement                                             | `tests/e2e/smoke.spec.ts`                                          |
+| Product polish           | Editable Alignment Pack; original-request exclusion; print-only packing; curated Expectation Gap readings; in-memory kickoff tracker; skippable/replayable landing demo and reduced-motion behavior | `tests/components/AlignmentPack.test.tsx`, `tests/components/ResultsScreen.test.tsx`, `tests/components/InputScreen.test.tsx`, `tests/e2e/smoke.spec.ts` |
+| Browser smoke            | Landing example fill without auto-review; reduced-motion behavior; review, brief edit/copy, question copy, no console error/warning, 320 px width, keyboard tab movement | `tests/e2e/smoke.spec.ts`                                          |
 
 ## Manual QA checklist
 
@@ -62,6 +62,7 @@ The ErrorBoundary test intentionally renders a throwing component and suppresses
 - [ ] Test at 200% and 400% browser zoom and on a phone-sized viewport; verify no content or controls become unreachable and no horizontal scrolling occurs.
 - [ ] Check the browser console during normal use and verify no errors or warnings.
 - [ ] Open print preview and review page breaks and legibility.
+- [ ] On the landing screen, skip and replay the bakery animation, then use **Try bakery example** and confirm it only fills the input; test again with reduced motion enabled.
 - [ ] Confirm Vercel response headers, environment variables, and custom/apex domain after deployment.
 
 The latest browser test covers 320 px and keyboard movement between tabs. The remaining checklist items require manual deployment/browser QA; they are not represented as automated passes.

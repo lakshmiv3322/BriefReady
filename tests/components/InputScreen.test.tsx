@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { InputScreen } from '../../src/components/InputScreen.js';
+import { REQUEST_SAMPLES } from '../../src/core/samples.js';
 
 const setup = (initial = '') => {
   let text = initial;
@@ -37,6 +38,20 @@ describe('InputScreen', () => {
     })).toHaveLength(7);
     await user.click(screen.getByRole('button', { name: 'Bakery website' }));
     expect(screen.queryByText('Sample requests')).toBeInTheDocument();
+  });
+
+  it('fills the bakery example without starting a review and supports skipping and replaying the animation', async () => {
+    const user = userEvent.setup();
+    const { onTextChange, onReview } = setup();
+
+    await user.click(screen.getByRole('button', { name: 'Try bakery example' }));
+    expect(onTextChange).toHaveBeenCalledWith(REQUEST_SAMPLES[0].text);
+    expect(onReview).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Skip animation' }));
+    expect(screen.queryByRole('button', { name: 'Skip animation' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Replay' }));
+    expect(screen.getByRole('button', { name: 'Skip animation' })).toBeInTheDocument();
   });
 
   it('shows over-limit feedback', () => {

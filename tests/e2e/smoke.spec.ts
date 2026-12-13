@@ -1,5 +1,29 @@
 import { test, expect } from '@playwright/test';
 
+test('landing demo can be skipped, replayed, and used to fill the request without reviewing', async ({ page }) => {
+  await page.goto('/');
+
+  await page.getByRole('button', { name: 'Try bakery example' }).click();
+  await expect(page.getByLabel('Client request')).toHaveValue(/bakery/i);
+  await expect(page.getByRole('button', { name: 'Review request' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Request review' })).not.toBeVisible();
+
+  await page.getByRole('button', { name: 'Skip animation' }).click();
+  await expect(page.getByRole('button', { name: 'Skip animation' })).not.toBeVisible();
+  await page.getByRole('button', { name: 'Replay' }).click();
+  await expect(page.getByRole('button', { name: 'Skip animation' })).toBeVisible();
+});
+
+test('landing demo shows immediately with reduced motion enabled', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+
+  await expect(page.getByRole('button', { name: 'Skip animation' })).not.toBeVisible();
+  await expect(page.locator('.landing-demo-message')).toHaveCSS('animation-name', 'none');
+  await page.getByRole('button', { name: 'Replay' }).click();
+  await expect(page.getByRole('button', { name: 'Skip animation' })).not.toBeVisible();
+});
+
 test('smoke review, brief, questions, and copy', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   const issues: string[] = [];

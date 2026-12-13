@@ -14,6 +14,61 @@
   }
 }
 
+@keyframes landing-message-reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes landing-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.landing-demo-message {
+  animation: landing-message-reveal 1.8s steps(42, end) both;
+}
+
+.landing-vague {
+  border-radius: 0.25rem;
+  background: #fde68a;
+  color: #0f1b3d;
+  padding: 0 0.15rem;
+}
+
+.landing-demo-card {
+  animation: landing-card-enter 450ms ease-out both;
+}
+
+.landing-demo-card:nth-child(1) {
+  animation-delay: 2.4s;
+}
+
+.landing-demo-card:nth-child(2) {
+  animation-delay: 2.65s;
+}
+
+.landing-demo-card:nth-child(3) {
+  animation-delay: 2.9s;
+}
+
+.landing-demo-sequence.is-complete .landing-demo-message,
+.landing-demo-sequence.is-complete .landing-demo-card {
+  animation: none;
+  clip-path: none;
+  opacity: 1;
+  transform: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -22,6 +77,14 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .landing-demo-message,
+  .landing-demo-card {
+    animation: none !important;
+    clip-path: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 }
 
