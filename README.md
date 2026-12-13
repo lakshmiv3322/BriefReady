@@ -15,6 +15,7 @@ Replace these placeholders with screenshots from the deployed app. Use sample re
 - `[Screenshot: Editable brief and checklist with unresolved items marked To be confirmed]`
 - `[Screenshot: Prioritised, editable client questions and copy controls]`
 - `[Screenshot: Editable Alignment Pack preview with scope, open decisions, questions, and checklist]`
+- `[Screenshot: Expectation Gap comparing possible readings of vague wording]`
 - `[Screenshot: Mobile-sized review screen with no horizontal scrolling]`
 
 ## What works today
@@ -26,6 +27,7 @@ Replace these placeholders with screenshots from the deployed app. Use sample re
 - Edit the generated brief, checklist, and questions; add, remove, reorder, or select items; copy or download the output.
 - Keep unresolved brief sections marked **To be confirmed** and prepare prioritised questions without automatically contacting the client.
 - Prepare an editable Alignment Pack with confirmed scope, open decisions, priority questions, and a checklist. Copy or print it without including the original request.
+- Explore curated **Expectation Gap** readings for vague terms. Each interpretation is clearly illustrative and never changes the underlying Confirmed / Unclear / Missing evidence.
 - Use the rules engine without a configured model provider.
 
 ## Run locally

@@ -46,4 +46,11 @@ export const copy = {
     editQuestion: 'Priority question',
     editChecklist: 'Checklist item',
   },
+  expectationGap: {
+    tab: 'Expectation Gap',
+    title: 'Same words. Different projects.',
+    intro: 'These are possible ways this wording could be read—not facts about what the client meant.',
+    summary: 'Vague wording can lead to different scope, timing, cost, or acceptance expectations.',
+    noGaps: 'No vivid expectation gaps were identified for this review.',
+  },
 } as const;

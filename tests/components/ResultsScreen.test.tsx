@@ -62,6 +62,18 @@ describe('ResultsScreen', () => {
     expect(screen.getByRole('textbox', { name: 'Pack title' })).toHaveValue('Edited handoff');
   });
 
+  it('shows the Expectation Gap for vague bakery wording', () => {
+    const first = REQUEST_SAMPLES[0];
+    if (!first) throw new Error('Missing sample');
+    render(<ResultsScreen analysis={analyzeRules(first.text)} onBack={vi.fn()} onStartOver={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Expectation Gap' }));
+    expect(screen.getByRole('heading', { name: 'Same words. Different projects.' })).toBeInTheDocument();
+    expect(screen.getAllByText('Possible reading 1').length).toBeGreaterThan(0);
+    expect(screen.getByText('Tomorrow')).toBeInTheDocument();
+    expect(screen.getAllByText('Minimal and spacious').length).toBeGreaterThan(0);
+  });
+
   it('shows friendly not-a-request state', () => {
     const analysis = analyzeRules('hello, are you free tomorrow?');
     render(<ResultsScreen analysis={analysis} onBack={vi.fn()} onStartOver={vi.fn()} />);

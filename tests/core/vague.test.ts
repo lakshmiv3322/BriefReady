@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateFinding } from '../../src/core/quotes.js';
 import { findVagueTerms } from '../../src/core/vague.js';
+import { getExpectationGaps } from '../../src/core/expectationGap.js';
 
 const bakery = 'Hi! We need a modern website for our bakery with online ordering. Keep it simple and clean. We need it ASAP, before festival season. I\'ll send the logo and photos later. Budget is flexible.';
 
@@ -55,5 +56,14 @@ describe('findVagueTerms', () => {
       .toBe('brand_assets');
     expect(findVagueTerms('I will send the copy later.').find((finding) => finding.quote === 'later')?.decision)
       .toBe('content_owner');
+  });
+
+  it('creates labelled possible readings for bakery ambiguity', () => {
+    const findings = findVagueTerms(bakery);
+    const gaps = getExpectationGaps(findings);
+    expect(gaps.find((gap) => gap.quote === 'ASAP')?.readings).toHaveLength(3);
+    expect(gaps.find((gap) => gap.quote === 'modern')?.readings.map((reading) => reading.title))
+      .toEqual(['Minimal and spacious', 'Bold and animated', 'Editorial']);
+    expect(gaps.find((gap) => gap.quote === 'simple and clean')).toBeDefined();
   });
 });

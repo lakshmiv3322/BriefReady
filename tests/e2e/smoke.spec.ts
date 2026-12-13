@@ -44,6 +44,11 @@ test('smoke review, brief, questions, and copy', async ({ page, context }) => {
   await expect(page.getByRole('heading', { name: 'Request review' })).not.toBeVisible();
   await page.emulateMedia({ media: 'screen' });
 
+  await page.getByRole('tab', { name: 'Expectation Gap' }).click();
+  await expect(page.getByRole('heading', { name: 'Same words. Different projects.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tomorrow' })).toBeVisible();
+  await expect(page.getByText('Minimal and spacious').first()).toBeVisible();
+
   expect(issues).toEqual([]);
 });
 

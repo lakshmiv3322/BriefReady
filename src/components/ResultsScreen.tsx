@@ -4,6 +4,7 @@ import { generateBrief, generateChecklist } from '../core/brief.js';
 import { BriefPanel } from './BriefPanel.js';
 import { QuestionsPanel } from './QuestionsPanel.js';
 import { AlignmentPack } from './AlignmentPack.js';
+import { ExpectationGap } from './ExpectationGap.js';
 import { copy } from '../core/copy.js';
 import type { Analysis, Finding, Status } from '../core/types.js';
 
@@ -72,7 +73,7 @@ const statusIcon: Record<Status, typeof CheckCircle2> = {
 export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle', aiNotice, onSkipAi }: Props) {
   const [filter, setFilter] = useState<Status | 'all'>('all');
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'Review' | 'Brief' | 'Questions' | 'Alignment Pack'>('Review');
+  const [activeTab, setActiveTab] = useState<'Review' | 'Brief' | 'Questions' | 'Alignment Pack' | 'Expectation Gap'>('Review');
   const [dirty, setDirty] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<'back' | 'start-over' | null>(null);
   const [originalOpen, setOriginalOpen] = useState(false);
@@ -84,7 +85,7 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
   const [announcement, setAnnouncement] = useState('');
   const dialogRef = useRef<HTMLDialogElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const tabs = ['Review', 'Brief', 'Questions', copy.alignmentPack.tab] as const;
+  const tabs = ['Review', 'Brief', 'Questions', copy.alignmentPack.tab, copy.expectationGap.tab] as const;
   const segments = useMemo(() => makeSegments(analysis.text, analysis.findings), [analysis]);
   const generatedBrief = useMemo(() => generateBrief(analysis), [analysis]);
   const generatedChecklist = useMemo(() => generateChecklist(analysis), [analysis]);
@@ -243,7 +244,25 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
         />
       </section>
 
-      {activeTab !== 'Alignment Pack' && <div className="grid gap-6 lg:grid-cols-2">
+      <section
+        id="panel-expectation-gap"
+        role="tabpanel"
+        aria-labelledby="tab-expectation-gap"
+        hidden={activeTab !== 'Expectation Gap'}
+      >
+        <ExpectationGap
+          analysis={analysis}
+          onJumpToFinding={(findingId) => {
+            setActiveTab('Review');
+            setActiveId(findingId);
+            window.setTimeout(() => {
+              document.getElementById(`finding-${findingId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 0);
+          }}
+        />
+      </section>
+
+      {activeTab !== 'Alignment Pack' && activeTab !== 'Expectation Gap' && <div className="grid gap-6 lg:grid-cols-2">
         <h2 id="original-heading" className="sr-only">Original request</h2>
         <details
           open={isDesktop || originalOpen}

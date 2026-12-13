@@ -45,6 +45,7 @@ The ErrorBoundary test intentionally renders a throwing component and suppresses
 | Security invariants      | No storage APIs or unsafe HTML APIs in app source; no `console.log`/`console.debug`, TODO/FIXME, or unsafe `any` markers                          | `tests/security.test.ts`                                           |
 | Accessibility            | Colour contrast thresholds                                                                                                                        | `tests/accessibility.test.ts`                                      |
 | UI flows                 | Review filters and original quote rendering; brief/question editing and copying; friendly invalid-request and error-boundary states               | `tests/components/`, `tests/hooks/`                                |
+| Product polish           | Editable Alignment Pack; original-request exclusion; print-only packing; curated Expectation Gap readings for vague terms                      | `tests/components/AlignmentPack.test.tsx`, `tests/e2e/smoke.spec.ts` |
 | Browser smoke            | Review, brief edit/copy, question copy, no console error/warning, 320 px width, keyboard tab movement                                             | `tests/e2e/smoke.spec.ts`                                          |
 
 ## Manual QA checklist
