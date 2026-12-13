@@ -6,6 +6,7 @@ import { appReducer, initialAppState } from './hooks/appReducer.js';
 import { requestAiFindings } from './lib/api.js';
 import { mergeModelFindings } from './core/merge.js';
 import type { Analysis } from './core/types.js';
+import { copy } from './core/copy.js';
 
 export default function App() {
   const [state, dispatch] = useReducer(appReducer, initialAppState);
@@ -17,21 +18,25 @@ export default function App() {
   const review = (analysis: Analysis) => {
     dispatch({ type: 'review', analysis });
     if (!useAi) {
-      dispatch({ type: 'ai-settle', analysis, notice: 'AI check is off. Showing the rule-based review.' });
+      aiController.current?.abort();
+      aiController.current = null;
+      dispatch({ type: 'ai-settle', analysis, notice: copy.aiOff });
       return;
     }
     aiController.current?.abort();
-    aiController.current = new AbortController();
+    const controller = new AbortController();
+    aiController.current = controller;
     dispatch({ type: 'ai-running' });
-    void requestAiFindings(analysis.text, { signal: aiController.current.signal, timeoutMs: 12000 })
+    void requestAiFindings(analysis.text, { signal: controller.signal, timeoutMs: 12000 })
       .then((result) => {
+        if (controller.signal.aborted) return;
         if (!result.candidates) {
           dispatch({
             type: 'ai-settle',
             analysis,
             notice: result.disabled
-              ? 'AI check is off in this deployment. Showing the rule-based review.'
-              : "The AI check couldn't finish, so this is the rule-based review.",
+              ? copy.aiOff
+              : copy.aiFailed,
           });
           return;
         }
@@ -43,12 +48,16 @@ export default function App() {
             ? `AI check added ${merged.added} item${merged.added === 1 ? '' : 's'}.`
             : 'AI check found nothing to add.',
         });
+      })
+      .finally(() => {
+        if (aiController.current === controller) aiController.current = null;
       });
   };
   const skipAi = () => {
     aiController.current?.abort();
+    aiController.current = null;
     if (state.analysis) {
-      dispatch({ type: 'ai-settle', analysis: state.analysis, notice: 'AI check skipped. Showing the rule-based review.' });
+      dispatch({ type: 'ai-settle', analysis: state.analysis, notice: copy.aiSkipped });
     }
   };
 
@@ -67,8 +76,16 @@ export default function App() {
       ) : state.analysis ? (
         <ResultsScreen
           analysis={state.analysis}
-          onBack={() => dispatch({ type: 'back' })}
-          onStartOver={() => dispatch({ type: 'start-over' })}
+          onBack={() => {
+            aiController.current?.abort();
+            aiController.current = null;
+            dispatch({ type: 'back' });
+          }}
+          onStartOver={() => {
+            aiController.current?.abort();
+            aiController.current = null;
+            dispatch({ type: 'start-over' });
+          }}
           aiState={state.aiState}
           aiNotice={state.aiNotice}
           onSkipAi={skipAi}

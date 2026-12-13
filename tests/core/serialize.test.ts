@@ -31,8 +31,8 @@ describe('serialisers', () => {
 - To be confirmed
 
 ## Content and assets
-- I'll send the logo and photos later
-  - Source: "I'll send the logo and photos later"
+- I'll send the logo and photos
+  - Source: "I'll send the logo and photos"
 
 ## Timeline
 - To be confirmed
@@ -44,8 +44,8 @@ describe('serialisers', () => {
 - To be confirmed
 
 ## Responsibilities
-- I'll send the logo and photos later
-  - Source: "I'll send the logo and photos later"
+- I'll send the logo and photos
+  - Source: "I'll send the logo and photos"
 
 ## Definition of done
 - To be confirmed

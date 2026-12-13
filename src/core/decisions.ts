@@ -51,6 +51,7 @@ export function evaluateDecisions(
   ]);
   const applicable = DECISION_CATALOG.filter((decision) => {
     if (projectType === null) return generic.has(decision.id);
+    if (decision.id === 'content_owner' && projectType === 'logo_branding') return false;
     return decision.appliesTo === 'all' || decision.appliesTo.includes(projectType);
   });
 
@@ -66,7 +67,7 @@ export function evaluateDecisions(
     if (
       decision.id === 'payments' &&
       projectType !== 'ecommerce' &&
-      !/\b(?:ordering|payment|checkout|shop|sell|sell(?:ing)?|cart)\b/iu.test(text)
+      !/\b(?:ordering|payment|checkout|shop|sell|selling|cart|purchase|transaction|ride[-\s]?hailing|marketplace|like\s+Uber)\b/iu.test(text)
     ) continue;
 
     missing.push({
@@ -92,10 +93,33 @@ export function evaluateDecisions(
     });
   }
 
+  if (
+    projectType === 'mobile_app' &&
+    !/\b(?:log\s*in|sign\s*in|accounts?)\b/iu.test(text)
+  ) {
+    missing.push({
+      id: 'rule-missing-accounts-login',
+      status: 'missing',
+      category: 'feature',
+      decision: null,
+      label: 'Accounts and login',
+      quote: null,
+      start: null,
+      end: null,
+      reason: 'The request does not say whether users need accounts or sign-in.',
+      question: 'Will people need accounts or sign-in? If so, what should that include?',
+      source: 'rule',
+    });
+  }
+
   return missing
     .sort((a, b) => {
-      const aWeight = DECISION_CATALOG.find((item) => item.id === a.decision)?.weight ?? 0;
-      const bWeight = DECISION_CATALOG.find((item) => item.id === b.decision)?.weight ?? 0;
+      const aWeight = a.id === 'rule-missing-accounts-login'
+        ? DECISION_CATALOG.find((item) => item.id === 'core_features')?.weight ?? 0
+        : DECISION_CATALOG.find((item) => item.id === a.decision)?.weight ?? 0;
+      const bWeight = b.id === 'rule-missing-accounts-login'
+        ? DECISION_CATALOG.find((item) => item.id === 'core_features')?.weight ?? 0
+        : DECISION_CATALOG.find((item) => item.id === b.decision)?.weight ?? 0;
       return bWeight - aWeight;
     })
     .slice(0, 10);

@@ -8,14 +8,12 @@ describe('findVagueTerms', () => {
   it('flags the required bakery terms exactly', () => {
     const findings = findVagueTerms(bakery);
     const quotes = findings.map((finding) => finding.quote);
-    expect(quotes).toEqual(
-      expect.arrayContaining(['modern', 'simple and clean', 'ASAP', 'before festival season', 'later', 'flexible']),
-    );
+    expect(quotes).toEqual(['modern', 'simple and clean', 'ASAP', 'before festival season', 'later', 'flexible']);
   });
 
   it('flags modern and quickly in the short request', () => {
     const quotes = findVagueTerms('Build a modern website quickly.').map((finding) => finding.quote);
-    expect(quotes).toEqual(expect.arrayContaining(['modern', 'quickly']));
+    expect(quotes).toEqual(['modern', 'quickly']);
   });
 
   it('does not flag the detailed portfolio request', () => {
@@ -49,5 +47,13 @@ describe('findVagueTerms', () => {
     const findings = findVagueTerms('Keep it simple and clean.');
     expect(findings).toHaveLength(1);
     expect(findings[0]?.quote).toBe('simple and clean');
+  });
+
+  it('routes ambiguous numeric dates and supplying delays to the right decisions', () => {
+    expect(findVagueTerms('The launch date is 03/04/2027.')[0]?.decision).toBe('deadline');
+    expect(findVagueTerms('I will send the logo later.').find((finding) => finding.quote === 'later')?.decision)
+      .toBe('brand_assets');
+    expect(findVagueTerms('I will send the copy later.').find((finding) => finding.quote === 'later')?.decision)
+      .toBe('content_owner');
   });
 });

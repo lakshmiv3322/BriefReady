@@ -40,10 +40,15 @@ test('narrow viewport and tabs remain usable', async ({ page }) => {
   await page.getByRole('button', { name: 'Review request' }).click();
   await expect(page.getByRole('heading', { name: 'Request review' })).toBeVisible();
 
-  const hasHorizontalOverflow = await page.evaluate(
-    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-  );
-  expect(hasHorizontalOverflow).toBe(false);
+  const originalPanel = page.locator('details').nth(1);
+  for (const width of [320, 360, 768, 1024, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    const hasHorizontalOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(hasHorizontalOverflow, `horizontal overflow at ${width}px`).toBe(false);
+    await expect(originalPanel).toHaveJSProperty('open', width >= 1024);
+  }
 
   await page.getByRole('tab', { name: 'Review' }).focus();
   await page.keyboard.press('ArrowRight');

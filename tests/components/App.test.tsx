@@ -1,0 +1,59 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import App from '../../src/App.js';
+import { copy } from '../../src/core/copy.js';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('App AI review flow', () => {
+  it('settles successfully when the AI check finds nothing to add', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      ok: true,
+      provider: 'test',
+      findings: [],
+    }))));
+    render(<App />);
+    await user.type(screen.getByLabelText('Client request'), 'Build a modern website');
+    await user.click(screen.getByRole('button', { name: 'Review request' }));
+
+    expect(await screen.findAllByText('AI check found nothing to add.')).toHaveLength(2);
+    expect(screen.getByText('Rule-based + AI-checked')).toBeInTheDocument();
+  });
+
+  it('shows a calm notice when the deployment has AI disabled', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      ok: false,
+      code: 'DISABLED',
+    }))));
+    render(<App />);
+    await user.type(screen.getByLabelText('Client request'), 'Build a modern website');
+    await user.click(screen.getByRole('button', { name: 'Review request' }));
+
+    expect(await screen.findAllByText(copy.aiOff)).toHaveLength(2);
+    expect(screen.getByText('Rule-based review')).toBeInTheDocument();
+  });
+
+  it('keeps the skip notice when the aborted request settles', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('fetch', vi.fn((_input: RequestInfo | URL, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+      }),
+    ));
+
+    render(<App />);
+    await user.type(screen.getByLabelText('Client request'), 'Build a modern website');
+    await user.click(screen.getByRole('button', { name: 'Review request' }));
+    await user.click(await screen.findByRole('button', { name: 'Skip AI check' }));
+
+    expect(await screen.findAllByText('AI check skipped. Showing the rule-based review.')).toHaveLength(2);
+    await waitFor(() => {
+      expect(screen.queryByText("The AI check couldn't finish, so this is the rule-based review.")).not.toBeInTheDocument();
+    });
+  });
+});

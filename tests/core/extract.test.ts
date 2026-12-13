@@ -30,7 +30,8 @@ describe('extractConfirmed', () => {
 
   it('does not confirm negated features or question sentences', () => {
     const { findings } = extractConfirmed('No login needed. Do we need payments?');
-    expect(findings.some((finding) => finding.label.includes('accounts') || finding.label.includes('Payments'))).toBe(false);
+    expect(findings.some((finding) => finding.category === 'feature')).toBe(false);
+    expect(findings.some((finding) => finding.category === 'constraint' && finding.quote === 'No login')).toBe(true);
   });
 
   it('recognises number words, rupee amounts, and responsible parties', () => {
@@ -38,6 +39,27 @@ describe('extractConfirmed', () => {
     const { findings } = extractConfirmed(text);
     expect(findings.some((finding) => finding.quote?.includes('five pages'))).toBe(true);
     expect(findings.some((finding) => finding.quote?.includes('40,000'))).toBe(true);
+  });
+
+  it('only treats an amount near budget language as the project budget', () => {
+    const text = 'The request mentions 10 products costing ₹400. The project budget is ₹40,000.';
+    const { findings } = extractConfirmed(text);
+    expect(findings.some((finding) => finding.decision === 'budget' && finding.quote === '₹40,000')).toBe(true);
+    expect(findings.some((finding) => finding.decision === 'budget' && finding.quote === '₹400')).toBe(false);
+    expect(findings.some((finding) => finding.label === 'Explicit item count' && finding.quote === '10 products')).toBe(true);
+  });
+
+  it('separates payment features from confirmed payment methods', () => {
+    const { findings } = extractConfirmed('Build a website with a payment button and Stripe.');
+    expect(findings.some((finding) => finding.quote === 'payment button' && finding.decision === 'core_features')).toBe(true);
+    expect(findings.some((finding) => finding.quote === 'Stripe' && finding.decision === 'payments')).toBe(true);
+  });
+
+  it('extracts multiple features without confirming question-only mentions', () => {
+    const { findings } = extractConfirmed('Add coupons and discounts. Should we add file upload?');
+    expect(findings.some((finding) => finding.quote === 'coupons')).toBe(true);
+    expect(findings.some((finding) => finding.quote === 'discounts')).toBe(true);
+    expect(findings.some((finding) => finding.quote === 'file upload')).toBe(false);
   });
 
   it('ignores a signature line', () => {

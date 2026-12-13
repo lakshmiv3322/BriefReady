@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const RequestSchema = z.object({
   text: z.string().min(1).max(8000),
-}).strict();
+});
 
 const statuses = z.enum(['confirmed', 'unclear', 'missing']);
 const categories = z.enum([
@@ -24,8 +24,8 @@ export const ModelFindingSchema = z.object({
   quote: z.string().max(160).nullable(),
   reason: z.string().min(1).max(160),
   question: z.string().max(140).nullable(),
-}).strict();
+});
 
 export const ModelOutputSchema = z.object({
   findings: z.array(ModelFindingSchema).max(12),
-}).strict();
+});

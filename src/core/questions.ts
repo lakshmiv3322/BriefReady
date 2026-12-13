@@ -40,5 +40,6 @@ export function buildQuestions(findings: Finding[]): Question[] {
     });
   }
 
+  // Alphabetical wording makes equal-score questions deterministic.
   return questions.sort((a, b) => b.score - a.score || a.text.localeCompare(b.text));
 }

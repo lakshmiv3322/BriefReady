@@ -157,10 +157,6 @@ The ErrorBoundary unit test intentionally triggers and captures a simulated Reac
 - Edits and pasted requests are in memory for the current page session only. There are no accounts, database, integrations, or automatic client messages.
 - This is a draft brief, not a contract, estimate, or substitute for client approval.
 
-## Roadmap proposals (not shipped)
-
-Ideas for a possible future round—not current features—are documented in [docs/ROUND2_SUBMISSION.md](./docs/ROUND2_SUBMISSION.md): a client-reply loop, project-type playbooks, and measured accuracy with per-line evidence.
-
 ## Licence
 
 The BriefReady project is released under the [MIT License](./LICENSE). Third-party dependencies retain their respective licences listed above.

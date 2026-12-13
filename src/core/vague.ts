@@ -94,6 +94,7 @@ const quantityTerms = [
   'enough',
   'and so on',
   'and more',
+  'etc',
   'whatever',
   'everything',
   'all features',
@@ -185,6 +186,20 @@ const entries: VagueEntry[] = [
     reasonTemplate: 'The season deadline does not identify an exact date.',
     questionTemplate: (quote) => `You said "${quote}". What exact date should the work be ready?`,
   },
+  {
+    pattern: /\bbefore\s+(?!\d)(?:the\s+)?[\p{L}][\p{L}'’-]*(?:\s+[\p{L}][\p{L}'’-]*){0,2}\b/giu,
+    kind: 'time',
+    decision: 'deadline',
+    reasonTemplate: 'The event or milestone does not identify an exact date.',
+    questionTemplate: (quote) => `You said "${quote}". What exact date should the work be ready?`,
+  },
+  {
+    pattern: /\b(?:0?[1-9]|1[0-2])[/.-](?:0?[1-9]|1[0-2])[/.-]\d{4}\b/giu,
+    kind: 'time',
+    decision: 'deadline',
+    reasonTemplate: 'The numeric date could use more than one date format.',
+    questionTemplate: (quote) => `You said "${quote}". Which calendar date and format do you mean?`,
+  },
   ...['later', 'eventually', 'when ready', 'at some point', 'sometime'].map((term) => ({
     pattern: flexiblePhrase(term),
     kind: 'time' as const,
@@ -224,7 +239,7 @@ const entries: VagueEntry[] = [
     questionTemplate: (quote: string) => `You said "${quote}". Which option should we confirm?`,
   })),
   {
-    pattern: /\b(?:like|similar\s+to|same\s+as|inspired\s+by|something\s+like)\s+[^\n,.!?]{2,40}/giu,
+    pattern: /\b(?:like|similar\s+to|same\s+as|inspired\s+by|something\s+like)\s+[^\n,.!?]{2,40}?(?=\s+for\s+|[,.!?]|$)/giu,
     kind: 'reference',
     decision: 'design_direction',
     reasonTemplate: 'The reference needs a clear interpretation.',
@@ -333,11 +348,19 @@ export function findVagueTerms(text: string): Finding[] {
           ? 'date'
           : 'other';
 
+    let decision = match.entry.decision;
+    if (match.entry.kind === 'time' && /^(?:later|eventually|when ready|at some point|sometime)$/iu.test(match.quote)) {
+      const contextStart = Math.max(0, match.start - 100);
+      const contextEnd = Math.min(text.length, match.end + 30);
+      const context = text.slice(contextStart, contextEnd);
+      decision = /\b(?:text|copy|content|writing)\b/iu.test(context) ? 'content_owner' : 'brand_assets';
+    }
+
     const finding: Finding = {
       id: `rule-unclear-${match.entry.kind}-${located.start}`,
       status: 'unclear' as Status,
       category,
-      decision: match.entry.decision,
+      decision,
       label: match.quote.slice(0, 120),
       quote: text.slice(located.start, located.end),
       start: located.start,

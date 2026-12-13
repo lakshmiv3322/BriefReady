@@ -79,11 +79,16 @@ export function InputScreen({ text, onTextChange, onClear, onReview, onError, us
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <label className="flex min-h-11 items-center gap-2 rounded-input border border-brand-line bg-white px-4 py-2 text-sm font-semibold">
-            <input type="checkbox" checked={useAi} onChange={(event) => onUseAiChange?.(event.target.checked)} />
-            Use AI check
+            <input
+              type="checkbox"
+              checked={useAi}
+              onChange={(event) => onUseAiChange?.(event.target.checked)}
+              aria-describedby="ai-toggle-help"
+            />
+            <span>Use AI check</span>
           </label>
           <button type="button" onClick={submit} disabled={invalid} aria-describedby="request-helper" className="min-h-11 rounded-input bg-brand-indigo px-5 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
-            Review request
+            {copy.primaryButton}
           </button>
           <button type="button" onClick={onClear} className="min-h-11 rounded-input px-4 py-3 font-bold text-brand-muted hover:bg-brand-indigo-soft">
             Clear
@@ -111,6 +116,7 @@ export function InputScreen({ text, onTextChange, onClear, onReview, onError, us
             )}
           </div>
         </div>
+        <p id="ai-toggle-help" className="mt-2 text-sm text-brand-muted">{copy.aiToggleHelp}</p>
         {text.length > 0 && text.length < MIN_INPUT_CHARS && (
           <p className="mt-3 text-sm text-missing-fg">A little more detail will help.</p>
         )}

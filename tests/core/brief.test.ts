@@ -42,4 +42,10 @@ describe('brief generation', () => {
     expect(checklist.some((item) => item.kind === 'client')).toBe(true);
     expect(checklist.some((item) => item.kind === 'confirm')).toBe(true);
   });
+
+  it('does not assign builder-owned writing to the client', () => {
+    const checklist = generateChecklist(analyzeRules(SAMPLE_REQUESTS[2].text));
+    expect(checklist.some((item) => item.text.startsWith('Builder to write: you write the Services copy'))).toBe(true);
+    expect(checklist.some((item) => item.text.startsWith('Client to provide: I will provide all photos'))).toBe(true);
+  });
 });

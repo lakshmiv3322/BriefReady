@@ -2,11 +2,13 @@ import { useMemo, useState } from 'react';
 import type { Finding, Question } from '../core/types.js';
 import { questionsToText } from '../core/serialize.js';
 import { copyText } from '../lib/clipboard.js';
+import { copy as uiCopy } from '../core/copy.js';
 
 interface Props {
   questions: Question[];
   findings: Finding[];
   onJumpToFinding: (findingId: string) => void;
+  onAnnounce: (message: string) => void;
 }
 
 interface EditableQuestion {
@@ -20,7 +22,7 @@ const priorities = [
   ['nice-to-know', 'Nice to know'],
 ] as const;
 
-export function QuestionsPanel({ questions, findings, onJumpToFinding }: Props) {
+export function QuestionsPanel({ questions, findings, onJumpToFinding, onAnnounce }: Props) {
   const [items, setItems] = useState<EditableQuestion[]>(() =>
     questions.map((question) => ({
       question,
@@ -96,10 +98,12 @@ export function QuestionsPanel({ questions, findings, onJumpToFinding }: Props) 
     const success = await copyText(text);
     if (success) {
       setFallbackText(null);
-      setNotice('Copied to clipboard.');
+      setNotice(uiCopy.copySuccess);
+      onAnnounce(uiCopy.copySuccess);
     } else {
       setFallbackText(text);
-      setNotice('Could not copy automatically.');
+      setNotice(uiCopy.copyFailure);
+      onAnnounce(uiCopy.copyFailure);
     }
   };
 
@@ -114,7 +118,7 @@ export function QuestionsPanel({ questions, findings, onJumpToFinding }: Props) 
   return (
     <div className="space-y-5">
       {notice && (
-        <div aria-live="polite" className="rounded-card bg-confirmed-bg px-4 py-3 text-sm font-semibold text-confirmed-fg">
+        <div className="rounded-card bg-confirmed-bg px-4 py-3 text-sm font-semibold text-confirmed-fg">
           {notice}
         </div>
       )}
@@ -185,7 +189,7 @@ export function QuestionsPanel({ questions, findings, onJumpToFinding }: Props) 
 
       {fallbackText !== null && (
         <div role="dialog" aria-label="Questions copy fallback" className="rounded-card border border-brand-line bg-white p-4">
-          <p className="font-bold">Couldn&apos;t copy automatically. Select the text below and copy it.</p>
+          <p className="font-bold">{uiCopy.copyFailure}</p>
           <textarea readOnly value={fallbackText} rows={8} className="mt-3 w-full rounded-input border border-brand-line p-3" />
         </div>
       )}

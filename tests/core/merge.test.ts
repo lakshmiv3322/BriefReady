@@ -16,9 +16,9 @@ describe('mergeModelFindings', () => {
   });
 
   it('accepts grounded exact evidence and rebuilds questions', () => {
-    const analysis = analyzeRules('Need a website. Dark mode is requested.');
+    const analysis = analyzeRules('Need a website. Calendar syncing is requested.');
     const candidates: ModelFinding[] = [
-      { status: 'confirmed', category: 'feature', decision: 'core_features', label: 'Dark mode', quote: 'Dark mode', reason: 'The request explicitly includes dark mode.', question: null },
+      { status: 'confirmed', category: 'feature', decision: 'core_features', label: 'Calendar syncing', quote: 'Calendar syncing', reason: 'The request explicitly includes calendar syncing.', question: null },
     ];
     const merged = mergeModelFindings(analysis, candidates);
     expect(merged.analysis.mode).toBe('rules+ai');

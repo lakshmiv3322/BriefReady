@@ -15,6 +15,7 @@ describe('BriefPanel', () => {
         generatedBrief={generateBrief(analysis)}
         generatedChecklist={generateChecklist(analysis)}
         onDirtyChange={vi.fn()}
+        onAnnounce={vi.fn()}
       />,
     );
     const pagesLabel = screen.getByLabelText('Pages or screens item 1');
@@ -31,6 +32,7 @@ describe('BriefPanel', () => {
         generatedBrief={generateBrief(analysis)}
         generatedChecklist={generateChecklist(analysis)}
         onDirtyChange={vi.fn()}
+        onAnnounce={vi.fn()}
       />,
     );
     expect(screen.getByRole('heading', { name: 'Checklist' })).toBeInTheDocument();

@@ -38,6 +38,9 @@ export async function handleAnalyze(options: HandlerOptions): Promise<HandlerRes
   try {
     const prompt = buildPrompt(parsed.data.text);
     const raw = await provider({ system: prompt.system, user: prompt.user, signal: controller.signal });
+    if (controller.signal.aborted) {
+      return { status: 200, json: { ok: false, code: 'TIMEOUT' }, headers };
+    }
     const cleaned = raw.trim().replace(/^```(?:json)?\s*/iu, '').replace(/\s*```$/u, '');
     let decoded: unknown;
     try {
@@ -55,7 +58,7 @@ export async function handleAnalyze(options: HandlerOptions): Promise<HandlerRes
       headers,
     };
   } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
+    if (controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')) {
       return { status: 200, json: { ok: false, code: 'TIMEOUT' }, headers };
     }
     const message = error instanceof Error ? error.message : '';

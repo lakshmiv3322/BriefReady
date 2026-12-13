@@ -1,5 +1,6 @@
 import { TBC } from './constants.js';
 import { PROJECT_TYPE_LABELS } from './constants.js';
+import { DECISION_CATALOG } from './decisions.js';
 import type { Analysis, Finding } from './types.js';
 
 export interface BriefItem {
@@ -209,9 +210,12 @@ export function generateChecklist(a: Analysis): ChecklistItem[] {
       });
     }
     if (finding.category === 'responsibility') {
+      const builderOwned = finding.label.toLowerCase().startsWith('builder');
       items.push({
         id: `client-${finding.id}`,
-        text: `Client to provide: ${finding.quote ?? finding.label}`,
+        text: builderOwned
+          ? `Builder to write: ${finding.quote ?? finding.label}`
+          : `Client to provide: ${finding.quote ?? finding.label}`,
         checked: false,
         kind: 'client',
         quote: finding.quote,
@@ -224,9 +228,10 @@ export function generateChecklist(a: Analysis): ChecklistItem[] {
     if (finding.status === 'confirmed') continue;
     if (finding.decision && seenDecisions.has(finding.decision)) continue;
     if (finding.decision) seenDecisions.add(finding.decision);
+    const checklistLabel = DECISION_CATALOG.find((decision) => decision.id === finding.decision)?.checklistLabel;
     items.push({
       id: `confirm-${finding.id}`,
-      text: `Confirm with client: ${finding.label}`,
+      text: checklistLabel ?? `Confirm with client: ${finding.label}`,
       checked: false,
       kind: 'confirm',
       quote: finding.quote,

@@ -1,17 +1,19 @@
-import { useEffect, useMemo, useRef, useReducer, useState } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
 import type { Brief, BriefItem, ChecklistItem } from '../core/brief.js';
 import { briefToMarkdown, briefToPlainText, checklistToMarkdown } from '../core/serialize.js';
 import { copyText } from '../lib/clipboard.js';
 import { downloadMarkdown } from '../lib/download.js';
 import { briefReducer, createBriefEditorState } from '../hooks/briefReducer.js';
+import { copy as uiCopy } from '../core/copy.js';
 
 interface Props {
   generatedBrief: Brief;
   generatedChecklist: ChecklistItem[];
   onDirtyChange: (dirty: boolean) => void;
+  onAnnounce: (message: string) => void;
 }
 
-export function BriefPanel({ generatedBrief, generatedChecklist, onDirtyChange }: Props) {
+export function BriefPanel({ generatedBrief, generatedChecklist, onDirtyChange, onAnnounce }: Props) {
   const [state, dispatch] = useReducer(
     briefReducer,
     createBriefEditorState(generatedBrief, generatedChecklist),
@@ -19,7 +21,6 @@ export function BriefPanel({ generatedBrief, generatedChecklist, onDirtyChange }
   const [includeQuotes, setIncludeQuotes] = useState(true);
   const [notice, setNotice] = useState('');
   const [fallbackText, setFallbackText] = useState<string | null>(null);
-  const liveRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     onDirtyChange(state.edited);
@@ -37,17 +38,17 @@ export function BriefPanel({ generatedBrief, generatedChecklist, onDirtyChange }
 
   const announce = (message: string) => {
     setNotice(message);
-    if (liveRef.current) liveRef.current.textContent = message;
+    onAnnounce(message);
   };
 
   const copy = async (text: string) => {
     const success = await copyText(text);
     if (success) {
       setFallbackText(null);
-      announce('Copied to clipboard.');
+      announce(uiCopy.copySuccess);
     } else {
       setFallbackText(text);
-      announce('Could not copy automatically.');
+      announce(uiCopy.copyFailure);
     }
   };
 
@@ -59,7 +60,6 @@ export function BriefPanel({ generatedBrief, generatedChecklist, onDirtyChange }
 
   return (
     <div className="space-y-6">
-      <div ref={liveRef} aria-live="polite" className="sr-only" />
       {notice && <div className="rounded-card bg-confirmed-bg px-4 py-3 text-sm font-semibold text-confirmed-fg">{notice}</div>}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -138,7 +138,7 @@ export function BriefPanel({ generatedBrief, generatedChecklist, onDirtyChange }
 
       {fallbackText !== null && (
         <div role="dialog" aria-label="Copy fallback" className="rounded-card border border-brand-line bg-white p-4">
-          <p className="font-bold">Couldn&apos;t copy automatically. Select the text below and copy it.</p>
+          <p className="font-bold">{uiCopy.copyFailure}</p>
           <textarea readOnly value={fallbackText} rows={8} className="mt-3 w-full rounded-input border border-brand-line p-3" />
         </div>
       )}

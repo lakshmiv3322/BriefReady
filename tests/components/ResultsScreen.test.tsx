@@ -24,6 +24,26 @@ describe('ResultsScreen', () => {
     expect(screen.getByTestId('original-text').textContent).toBe(analysis.text);
   });
 
+  it('labels highlighted segments and explains each status', () => {
+    const first = REQUEST_SAMPLES[0];
+    if (!first) throw new Error('Missing sample');
+    const analysis = analyzeRules(first.text);
+    render(<ResultsScreen analysis={analysis} onBack={vi.fn()} onStartOver={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Unclear: ASAP' })).toBeInTheDocument();
+    expect(screen.getAllByText('Said, but open to more than one reading.').length).toBeGreaterThan(0);
+  });
+
+  it('keeps Brief and Questions unavailable while the AI check is running', () => {
+    const first = REQUEST_SAMPLES[0];
+    if (!first) throw new Error('Missing sample');
+    const analysis = analyzeRules(first.text);
+    render(<ResultsScreen analysis={analysis} onBack={vi.fn()} onStartOver={vi.fn()} aiState="running" />);
+    expect(screen.getByRole('tab', { name: 'Review' })).toBeEnabled();
+    expect(screen.getByRole('tab', { name: 'Brief' })).toBeDisabled();
+    expect(screen.getByRole('tab', { name: 'Questions' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Skip AI check' })).toBeEnabled();
+  });
+
   it('shows friendly not-a-request state', () => {
     const analysis = analyzeRules('hello, are you free tomorrow?');
     render(<ResultsScreen analysis={analysis} onBack={vi.fn()} onStartOver={vi.fn()} />);

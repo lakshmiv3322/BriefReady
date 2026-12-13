@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { analyzeRules } from '../../src/core/analyze.js';
 import { QuestionsPanel } from '../../src/components/QuestionsPanel.js';
@@ -14,6 +15,7 @@ describe('QuestionsPanel', () => {
         questions={analysis.questions}
         findings={analysis.findings}
         onJumpToFinding={vi.fn()}
+        onAnnounce={vi.fn()}
       />,
     );
     expect(screen.getByText(/selected$/)).toBeInTheDocument();
@@ -21,6 +23,7 @@ describe('QuestionsPanel', () => {
   });
 
   it('edits and moves questions, and copies selected text', async () => {
+    const user = userEvent.setup();
     const first = REQUEST_SAMPLES[0];
     if (!first) throw new Error('Missing sample');
     const analysis = analyzeRules(first.text);
@@ -34,13 +37,18 @@ describe('QuestionsPanel', () => {
         questions={analysis.questions}
         findings={analysis.findings}
         onJumpToFinding={vi.fn()}
+        onAnnounce={vi.fn()}
       />,
     );
     const firstQuestion = screen.getByLabelText('Question 1');
     fireEvent.change(firstQuestion, { target: { value: 'What exact launch date is fixed?' } });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Move down' })[0] as HTMLElement);
-    fireEvent.click(screen.getByRole('button', { name: 'Copy selected questions' }));
+    await user.click(screen.getAllByRole('button', { name: 'Move down' })[0] as HTMLElement);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Copy selected questions' }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     await vi.waitFor(() => expect(writeText).toHaveBeenCalled());
+    await vi.waitFor(() => expect(screen.getByText('Copied to clipboard.')).toBeInTheDocument());
     expect(writeText.mock.calls[0]?.[0]).toContain('What exact launch date is fixed?');
   });
 
@@ -54,6 +62,7 @@ describe('QuestionsPanel', () => {
         questions={analysis.questions}
         findings={analysis.findings}
         onJumpToFinding={jump}
+        onAnnounce={vi.fn()}
       />,
     );
     const expand = screen.queryByRole('button', { name: /Show all/ });
@@ -69,6 +78,7 @@ describe('QuestionsPanel', () => {
         questions={[]}
         findings={[]}
         onJumpToFinding={vi.fn()}
+        onAnnounce={vi.fn()}
       />,
     );
     expect(screen.getByText(/Nothing to ask/)).toBeInTheDocument();

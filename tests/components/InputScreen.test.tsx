@@ -30,7 +30,11 @@ describe('InputScreen', () => {
   it('shows sample text and enables review', async () => {
     const user = userEvent.setup();
     setup();
+    expect(screen.getByText(/Optional: this sends the request to the AI provider/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Sample requests' }));
+    expect(screen.getAllByRole('button', {
+      name: /Bakery website|Short website|Detailed portfolio|Reference app|Prompt injection|Not a request|Yoga studio email/,
+    })).toHaveLength(7);
     await user.click(screen.getByRole('button', { name: 'Bakery website' }));
     expect(screen.queryByText('Sample requests')).toBeInTheDocument();
   });

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle2, HelpCircle, XCircle } from 'lucide-react';
 import { generateBrief, generateChecklist } from '../core/brief.js';
 import { BriefPanel } from './BriefPanel.js';
 import { QuestionsPanel } from './QuestionsPanel.js';
@@ -61,12 +62,25 @@ const statusLabel: Record<Status, string> = {
   missing: 'Missing',
 };
 
+const statusIcon: Record<Status, typeof CheckCircle2> = {
+  confirmed: CheckCircle2,
+  unclear: HelpCircle,
+  missing: XCircle,
+};
+
 export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle', aiNotice, onSkipAi }: Props) {
   const [filter, setFilter] = useState<Status | 'all'>('all');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'Review' | 'Brief' | 'Questions'>('Review');
   const [dirty, setDirty] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<'back' | 'start-over' | null>(null);
+  const [originalOpen, setOriginalOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(min-width: 1024px)').matches,
+  );
+  const [announcement, setAnnouncement] = useState('');
   const dialogRef = useRef<HTMLDialogElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const segments = useMemo(() => makeSegments(analysis.text, analysis.findings), [analysis]);
@@ -76,6 +90,19 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
 
   useEffect(() => {
     headingRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (aiNotice) setAnnouncement(aiNotice);
+  }, [aiNotice]);
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia('(min-width: 1024px)');
+    const updateViewport = () => setIsDesktop(media.matches);
+    updateViewport();
+    media.addEventListener('change', updateViewport);
+    return () => media.removeEventListener('change', updateViewport);
   }, []);
 
   if (!analysis.isProjectRequest) {
@@ -128,8 +155,9 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
         </div>
       )}
       {aiNotice && aiState === 'done' && (
-        <p aria-live="polite" className="mb-6 text-sm text-brand-muted">{aiNotice}</p>
+        <p className="mb-6 text-sm text-brand-muted">{aiNotice}</p>
       )}
+      <div aria-live="polite" className="sr-only">{announcement}</div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold">Request review</h1>
         <div className="flex gap-2">
@@ -152,14 +180,29 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
         {filter !== 'all' && (
           <button type="button" onClick={() => setFilter('all')} className="min-h-11 rounded-pill border border-brand-line px-4 py-2 text-sm font-bold">Show all</button>
         )}
-        <span className="ml-auto rounded-pill bg-brand-indigo-soft px-3 py-2 text-sm font-bold text-brand-indigo">
-          {analysis.mode === 'rules+ai' ? 'Rule-based + AI-checked' : 'Rule-based review'}
-        </span>
+        <details className="relative ml-auto rounded-pill bg-brand-indigo-soft px-3 py-2 text-sm font-bold text-brand-indigo">
+          <summary className="cursor-pointer">
+            {analysis.mode === 'rules+ai' ? 'Rule-based + AI-checked' : 'Rule-based review'}
+          </summary>
+          <p className="absolute z-10 mt-2 max-w-xs rounded-card border border-brand-line bg-white p-3 font-normal text-brand-ink shadow-soft">
+            {copy.aiInfo}
+          </p>
+        </details>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="h-fit rounded-card border border-brand-line bg-white p-5 shadow-soft lg:sticky lg:top-6" aria-labelledby="original-heading">
-          <h2 id="original-heading" className="text-lg font-bold">Original request</h2>
+        <h2 id="original-heading" className="sr-only">Original request</h2>
+        <details
+          open={isDesktop || originalOpen}
+          onToggle={(event) => {
+            if (!isDesktop) setOriginalOpen(event.currentTarget.open);
+          }}
+          className="h-fit rounded-card border border-brand-line bg-white p-5 shadow-soft lg:sticky lg:top-6"
+        >
+          <summary aria-label={isDesktop ? 'Original request' : 'Show original request'} className="cursor-pointer text-lg font-bold">
+            <span className="lg:hidden">Show original request</span>
+            <span className="hidden lg:inline">Original request</span>
+          </summary>
           <div data-testid="original-text" className="mt-4 whitespace-pre-wrap break-words text-sm leading-7 text-brand-ink">
             {segments.map((segment, index) =>
               segment.status ? (
@@ -173,14 +216,18 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
                   }}
                   aria-label={`${statusLabel[segment.status]}: ${segment.text}`}
                 >
-                  {segment.text}
+                  {(() => {
+                    const Icon = statusIcon[segment.status];
+                    return <Icon aria-hidden="true" className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />;
+                  })()}
+                  <mark className="bg-transparent">{segment.text}</mark>
                 </button>
               ) : (
                 <span key={`${segment.start}-${index}`}>{segment.text}</span>
               ),
             )}
           </div>
-        </section>
+        </details>
 
         <section aria-label="Tabbed review">
           <div role="tablist" aria-label="Review sections" className="mb-4 flex rounded-card border border-brand-line bg-white p-1">
@@ -194,6 +241,7 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
                 tabIndex={activeTab === tab ? 0 : -1}
                 key={tab}
                 aria-selected={activeTab === tab}
+                disabled={aiState === 'running' && tab !== 'Review'}
                 onClick={() => setActiveTab(tab)}
                 onKeyDown={(event) => {
                   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -210,7 +258,7 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
                     tabRefs.current[next]?.focus();
                   }
                 }}
-                className={`min-h-11 flex-1 rounded-lg px-3 text-sm font-bold ${activeTab === tab ? 'bg-brand-indigo text-white' : 'text-brand-muted'}`}
+                className={`min-h-11 flex-1 rounded-lg px-3 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 ${activeTab === tab ? 'bg-brand-indigo text-white' : 'text-brand-muted'}`}
               >
                 {tab}
               </button>
@@ -226,11 +274,13 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
               generatedBrief={generatedBrief}
               generatedChecklist={generatedChecklist}
               onDirtyChange={setDirty}
+              onAnnounce={setAnnouncement}
             />
           ) : activeTab === 'Questions' ? (
             <QuestionsPanel
               questions={analysis.questions}
               findings={analysis.findings}
+              onAnnounce={setAnnouncement}
               onJumpToFinding={(findingId) => {
                 setActiveTab('Review');
                 setActiveId(findingId);
@@ -258,13 +308,18 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
                         className={`block w-full text-left rounded-card border p-4 ${activeId === finding.id ? 'border-brand-indigo ring-2 ring-brand-indigo-soft' : 'border-brand-line'} ${status === 'confirmed' ? 'bg-confirmed-bg' : status === 'unclear' ? 'bg-unclear-bg' : 'bg-missing-bg'}`}
                       >
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold">{statusLabel[status]}</span>
+                          {(() => {
+                            const Icon = statusIcon[status];
+                            return <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />;
+                          })()}
+                          <span className={`text-sm font-bold ${status === 'confirmed' ? 'text-confirmed-fg' : status === 'unclear' ? 'text-unclear-fg' : 'text-missing-fg'}`}>{statusLabel[status]}</span>
                           <h3 className="font-bold">{finding.label}</h3>
                         </div>
                         <blockquote className="mt-3 border-l-2 border-brand-indigo-soft pl-3 text-sm">
-                          {finding.quote ?? 'Not mentioned in the request'}
+                          {finding.quote ?? copy.missingQuote}
                         </blockquote>
                         <p className="mt-2 text-sm text-brand-muted">{finding.reason}</p>
+                        <p className="mt-1 text-xs text-brand-muted">{copy.statusHelp[status]}</p>
                         {finding.question && <p className="mt-2 text-sm font-semibold">{finding.question}</p>}
                       </button>
                     ))}
