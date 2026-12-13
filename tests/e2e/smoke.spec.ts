@@ -49,6 +49,12 @@ test('smoke review, brief, questions, and copy', async ({ page, context }) => {
   await expect(page.getByRole('heading', { name: 'Tomorrow' })).toBeVisible();
   await expect(page.getByText('Minimal and spacious').first()).toBeVisible();
 
+  await page.getByRole('tab', { name: 'Kickoff Readiness' }).click();
+  await expect(page.getByRole('heading', { name: 'What needs answering before kickoff' })).toBeVisible();
+  await expect(page.getByText('Still open')).toBeVisible();
+  await page.getByRole('combobox', { name: /Status for/ }).first().selectOption('waiting');
+  await expect(page.getByRole('combobox', { name: /Status for/ }).first()).toHaveValue('waiting');
+
   expect(issues).toEqual([]);
 });
 

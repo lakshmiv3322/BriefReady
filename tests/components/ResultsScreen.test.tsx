@@ -74,6 +74,17 @@ describe('ResultsScreen', () => {
     expect(screen.getAllByText('Minimal and spacious').length).toBeGreaterThan(0);
   });
 
+  it('opens the Kickoff Readiness work queue', () => {
+    const first = REQUEST_SAMPLES[0];
+    if (!first) throw new Error('Missing sample');
+    render(<ResultsScreen analysis={analyzeRules(first.text)} onBack={vi.fn()} onStartOver={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Kickoff Readiness' }));
+    expect(screen.getByRole('heading', { name: 'What needs answering before kickoff' })).toBeInTheDocument();
+    expect(screen.getByText('Still open')).toBeInTheDocument();
+    expect(screen.getAllByRole('combobox').length).toBeGreaterThan(0);
+  });
+
   it('shows friendly not-a-request state', () => {
     const analysis = analyzeRules('hello, are you free tomorrow?');
     render(<ResultsScreen analysis={analysis} onBack={vi.fn()} onStartOver={vi.fn()} />);

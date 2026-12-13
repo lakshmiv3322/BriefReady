@@ -53,4 +53,17 @@ export const copy = {
     summary: 'Vague wording can lead to different scope, timing, cost, or acceptance expectations.',
     noGaps: 'No vivid expectation gaps were identified for this review.',
   },
+  kickoffReadiness: {
+    tab: 'Kickoff Readiness',
+    title: 'What needs answering before kickoff',
+    intro: 'A practical follow-up queue. Tracking a reply does not confirm or approve the detail.',
+    noItems: 'No high-impact open decisions are blocking this review.',
+    notAsked: 'Not asked',
+    waiting: 'Waiting',
+    answered: 'Answered',
+    approved: 'Approved',
+    reset: 'Reset tracker',
+    viewFinding: 'View in review',
+    plainReason: 'Why it blocks kickoff',
+  },
 } as const;
