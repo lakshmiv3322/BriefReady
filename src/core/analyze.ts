@@ -5,6 +5,8 @@ import { locateQuote, validateFinding } from './quotes.js';
 import { sanitizeInput, validateInput } from './text.js';
 import type { Analysis, Finding } from './types.js';
 import { findVagueTerms } from './vague.js';
+import { findScopeRisks } from './scopeRisks.js';
+import type { Question } from './types.js';
 
 export class InputError extends Error {
   readonly reason: 'EMPTY' | 'TOO_SHORT' | 'TOO_LONG';
@@ -60,6 +62,18 @@ export function analyzeRules(rawText: string): Analysis {
 
   const combined = ensureUniqueAndValid(text, [...extracted.findings, ...vague, ...missing]);
   const questions: Analysis['questions'] = runStage([], () => buildQuestions(combined));
+  const scopeRisks = runStage([], () => findScopeRisks(text));
+  const scopeQuestions: Question[] = scopeRisks.map((risk) => ({
+    id: `question-${risk.id}`,
+    text: risk.question,
+    priority: 'important',
+    score: 8,
+    decision: null,
+    findingIds: [],
+  }));
+  const mergedQuestions = [...questions, ...scopeQuestions]
+    .filter((question, index, all) => all.findIndex((candidate) => candidate.text === question.text) === index)
+    .sort((a, b) => b.score - a.score || a.text.localeCompare(b.text));
 
   const quoted = combined
     .filter((finding): finding is Finding & { start: number; end: number } =>
@@ -89,7 +103,8 @@ export function analyzeRules(rawText: string): Analysis {
     text,
     projectType: extracted.projectType,
     findings: sorted,
-    questions,
+    questions: mergedQuestions,
+    scopeRisks,
     mode: 'rules',
     isProjectRequest,
   };

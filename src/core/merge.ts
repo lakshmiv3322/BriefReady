@@ -153,9 +153,20 @@ export function mergeModelFindings(
     return a.id.localeCompare(b.id);
   });
   const questions = buildQuestions(findings);
+  const scopeQuestions = analysis.scopeRisks.map((risk) => ({
+    id: `question-${risk.id}`,
+    text: risk.question,
+    priority: 'important' as const,
+    score: 8,
+    decision: null,
+    findingIds: [],
+  }));
+  const mergedQuestions = [...questions, ...scopeQuestions]
+    .filter((question, index, all) => all.findIndex((candidate) => candidate.text === question.text) === index)
+    .sort((a, b) => b.score - a.score || a.text.localeCompare(b.text));
   return {
     added,
     rejected,
-    analysis: { ...analysis, findings, questions, mode: 'rules+ai' },
+    analysis: { ...analysis, findings, questions: mergedQuestions, mode: 'rules+ai' },
   };
 }

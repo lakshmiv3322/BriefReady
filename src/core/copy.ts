@@ -33,7 +33,7 @@ export const copy = {
     emptyDecisions: 'No open decisions identified.',
     emptyQuestions: 'No open questions identified.',
     emptyChecklist: 'No checklist items yet.',
-    copy: 'Copy alignment pack',
+    copy: 'Copy everything',
     print: 'Print / Save as PDF',
     copied: 'Alignment pack copied.',
     copyFailed: "Couldn't copy automatically. Select the text below and copy it.",

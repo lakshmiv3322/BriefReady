@@ -72,8 +72,18 @@ export interface Analysis {
   projectType: ProjectType | null;
   findings: Finding[];
   questions: Question[];
+  scopeRisks: ScopeRisk[];
   mode: 'rules' | 'rules+ai';
   isProjectRequest: boolean;
+}
+
+export interface ScopeRisk {
+  id: string;
+  quote: string;
+  start: number;
+  end: number;
+  reason: string;
+  question: string;
 }
 
 export interface ModelFinding {

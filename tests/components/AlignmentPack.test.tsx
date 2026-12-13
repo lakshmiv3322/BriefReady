@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+﻿import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AlignmentPack } from '../../src/components/AlignmentPack.js';
@@ -55,7 +55,7 @@ describe('AlignmentPack', () => {
 
     await user.clear(screen.getByRole('textbox', { name: 'Priority question 1' }));
     await user.type(screen.getByRole('textbox', { name: 'Priority question 1' }), 'What launch date should we plan for?');
-    await user.click(screen.getByRole('button', { name: 'Copy alignment pack' }));
+    await user.click(screen.getByRole('button', { name: 'Copy everything' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     const copied = String(writeText.mock.calls[0]?.[0]);
     expect(copied).toContain('What launch date should we plan for?');

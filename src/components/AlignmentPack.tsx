@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { DECISION_LABELS, PRIORITY_LABELS } from '../core/constants.js';
 import { generateBrief, generateChecklist } from '../core/brief.js';
 import { copy as uiCopy } from '../core/copy.js';

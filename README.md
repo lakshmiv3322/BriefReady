@@ -31,6 +31,10 @@ Replace these placeholders with screenshots from the deployed app. Use sample re
 - Explore curated **Expectation Gap** readings for vague terms. Each interpretation is clearly illustrative and never changes the underlying Confirmed / Unclear / Missing evidence.
 - Track high-impact open decisions in a memory-only **Kickoff Readiness** work queue. Statuses do not silently change the review evidence.
 - Preview the workflow in an animated bakery example; skip or replay it, respect reduced-motion preferences, and load the sample without automatically starting a review.
+- Flag scope and payment phrases as “worth a conversation,” show the exact quote and reason, and feed suggested clarifying questions into the existing question list.
+- Compose selected, edited questions in friendly chat, formal email, or short WhatsApp templates; no message is sent automatically.
+- Show a plain guesses-avoided count and offer three first-time guide cards for vague, detailed, and tricky sample requests.
+- Copy the complete Alignment Pack with one **Copy everything** action.
 - Use the rules engine without a configured model provider.
 
 ## Run locally

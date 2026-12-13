@@ -32,12 +32,10 @@ describe('InputScreen', () => {
     const user = userEvent.setup();
     setup();
     expect(screen.getByText(/Optional: this sends the request to the AI provider/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Sample requests' }));
-    expect(screen.getAllByRole('button', {
-      name: /Bakery website|Short website|Detailed portfolio|Reference app|Prompt injection|Not a request|Yoga studio email/,
-    })).toHaveLength(7);
-    await user.click(screen.getByRole('button', { name: 'Bakery website' }));
-    expect(screen.queryByText('Sample requests')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Vague.*Bakery website/ }));
+    expect(screen.getByText('Vague')).toBeInTheDocument();
+    expect(screen.getByText('Detailed')).toBeInTheDocument();
+    expect(screen.getByText('Tricky')).toBeInTheDocument();
   });
 
   it('fills the bakery example without starting a review and supports skipping and replaying the animation', async () => {

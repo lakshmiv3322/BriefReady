@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { MAX_INPUT_CHARS, MIN_INPUT_CHARS } from '../core/constants.js';
 import { analyzeRules, InputError } from '../core/analyze.js';
 import { sanitizeInput, validateInput } from '../core/text.js';
@@ -19,7 +19,11 @@ interface Props {
 
 export function InputScreen({ text, onTextChange, onClear, onReview, onError, useAi = true, onUseAiChange }: Props) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [sampleOpen, setSampleOpen] = useState(false);
+  const featuredSamples = [
+    { ...REQUEST_SAMPLES[0], description: 'Vague' },
+    { ...REQUEST_SAMPLES[2], description: 'Detailed' },
+    { ...REQUEST_SAMPLES[3], description: 'Tricky' },
+  ];
 
   const validation = validateInput(sanitizeInput(text));
   const count = text.length;
@@ -57,6 +61,26 @@ export function InputScreen({ text, onTextChange, onClear, onReview, onError, us
           <div className="mt-8">
             <div className="mb-2 rounded-lg bg-unclear-bg px-3 py-2 text-sm text-brand-ink">
               <strong>Privacy:</strong> {copy.privacy}
+            </div>
+            <div aria-label="Sample request guide" className="mb-5 grid gap-3 sm:grid-cols-3">
+              {featuredSamples.map((sample) => (
+                <button
+                  type="button"
+                  key={sample.label}
+                  onClick={() => onTextChange(sample.text)}
+                  className="min-h-24 rounded-card border border-brand-line bg-white p-4 text-left shadow-soft"
+                >
+                  <span className="text-xs font-bold uppercase tracking-wider text-brand-indigo">{sample.description}</span>
+                  <span className="mt-2 block font-bold text-brand-ink">{sample.label}</span>
+                  <span className="mt-1 block text-xs leading-5 text-brand-muted">
+                    {sample.description === 'Vague'
+                      ? 'Several words need an exact answer.'
+                      : sample.description === 'Detailed'
+                        ? 'Most scope and delivery details are explicit.'
+                        : 'A comparison and deadline leave gaps.'}
+                  </span>
+                </button>
+              ))}
             </div>
             <label htmlFor="request-text" className="block text-sm font-bold text-brand-ink">Client request</label>
             <textarea
@@ -97,28 +121,6 @@ export function InputScreen({ text, onTextChange, onClear, onReview, onError, us
             <button type="button" onClick={onClear} className="min-h-11 rounded-input px-4 py-3 font-bold text-brand-muted hover:bg-brand-indigo-soft">
               Clear
             </button>
-            <div className="relative">
-              <button type="button" aria-expanded={sampleOpen} onClick={() => setSampleOpen((open) => !open)} className="min-h-11 rounded-input border border-brand-line bg-white px-4 py-3 font-bold text-brand-ink">
-                Sample requests
-              </button>
-              {sampleOpen && (
-                <div className="absolute z-20 mt-2 min-w-64 rounded-card border border-brand-line bg-white p-2 shadow-soft">
-                  {REQUEST_SAMPLES.map((sample) => (
-                    <button
-                      type="button"
-                      key={sample.label}
-                      onClick={() => {
-                        onTextChange(sample.text);
-                        setSampleOpen(false);
-                      }}
-                      className="block w-full rounded-lg px-3 py-3 text-left text-sm font-semibold hover:bg-brand-indigo-soft"
-                    >
-                      {sample.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
           </div>
           <p id="ai-toggle-help" className="mt-2 text-sm text-brand-muted">{copy.aiToggleHelp}</p>
           {text.length > 0 && text.length < MIN_INPUT_CHARS && (

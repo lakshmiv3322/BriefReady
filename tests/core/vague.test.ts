@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { validateFinding } from '../../src/core/quotes.js';
 import { findVagueTerms } from '../../src/core/vague.js';
 import { getExpectationGaps } from '../../src/core/expectationGap.js';
+import { findScopeRisks } from '../../src/core/scopeRisks.js';
 
 const bakery = 'Hi! We need a modern website for our bakery with online ordering. Keep it simple and clean. We need it ASAP, before festival season. I\'ll send the logo and photos later. Budget is flexible.';
 
@@ -10,6 +11,21 @@ describe('findVagueTerms', () => {
     const findings = findVagueTerms(bakery);
     const quotes = findings.map((finding) => finding.quote);
     expect(quotes).toEqual(['modern', 'simple and clean', 'ASAP', 'before festival season', 'later', 'flexible']);
+  });
+
+  describe('findScopeRisks', () => {
+    it('flags the named scope and payment phrases with exact quotes', () => {
+      const text = 'We want unlimited revisions, but it should be easy. We will add more later and pay after launch.';
+      const risks = findScopeRisks(text);
+      expect(risks.map((risk) => risk.quote)).toEqual(
+        expect.arrayContaining(['unlimited revisions', 'should be easy', 'pay after launch']),
+      );
+      expect(risks.every((risk) => risk.reason.length > 20 && risk.question.includes(risk.quote))).toBe(true);
+    });
+
+    it('returns no scope risks for settled, ordinary detail', () => {
+      expect(findScopeRisks('The deadline is 15 March 2027 and the budget is 40000.')).toEqual([]);
+    });
   });
 
   it('flags modern and quickly in the short request', () => {

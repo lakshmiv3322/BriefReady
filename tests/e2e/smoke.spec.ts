@@ -14,6 +14,24 @@ test('landing demo can be skipped, replayed, and used to fill the request withou
   await expect(page.getByRole('button', { name: 'Skip animation' })).toBeVisible();
 });
 
+test('scope risks, guesses counter, and message composer remain usable', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Client request').fill(
+    'Build a website. Unlimited revisions are included. It should be easy and we can add more later.',
+  );
+  await page.getByRole('button', { name: 'Review request' }).click();
+
+  await expect(page.getByText(/guesses avoided silently/)).toBeVisible();
+  await page.getByRole('tab', { name: 'Scope Risks' }).click();
+  await expect(page.getByText('Worth a conversation').first()).toBeVisible();
+  await expect(page.locator('#panel-scope-risks blockquote').filter({ hasText: /Unlimited revisions/i }).first()).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Questions' }).click();
+  await page.getByLabel('Tone').selectOption('whatsapp');
+  await expect(page.getByLabel('Ready-to-send preview')).toHaveValue(/A few quick points before we start/);
+  await expect(page.getByText(/Nothing is sent automatically/)).toBeVisible();
+});
+
 test('landing demo shows immediately with reduced motion enabled', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
@@ -34,7 +52,6 @@ test('smoke review, brief, questions, and copy', async ({ page, context }) => {
   });
 
   await page.goto('/');
-  await page.getByRole('button', { name: 'Sample requests' }).click();
   await page.getByRole('button', { name: 'Bakery website' }).click();
   await page.getByRole('button', { name: 'Review request' }).click();
 
@@ -57,7 +74,7 @@ test('smoke review, brief, questions, and copy', async ({ page, context }) => {
   await expect(page.getByRole('heading', { name: 'Confirmed scope' })).toBeVisible();
   await expect(page.getByTestId('original-text')).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Pack title' }).fill('Bakery alignment handoff');
-  await page.getByRole('button', { name: 'Copy alignment pack' }).click();
+  await page.getByRole('button', { name: 'Copy everything' }).click();
   await expect(page.getByRole('tabpanel', { name: 'Alignment Pack' }).getByText('Alignment pack copied.', { exact: true })).toBeVisible();
   const copiedPack = await page.evaluate(() => navigator.clipboard.readText());
   expect(copiedPack).toContain('Bakery alignment handoff');
@@ -85,7 +102,6 @@ test('smoke review, brief, questions, and copy', async ({ page, context }) => {
 test('narrow viewport and tabs remain usable', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Sample requests' }).click();
   await page.getByRole('button', { name: 'Bakery website' }).click();
   await page.getByRole('button', { name: 'Review request' }).click();
   await expect(page.getByRole('heading', { name: 'Request review' })).toBeVisible();

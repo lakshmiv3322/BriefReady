@@ -16,6 +16,8 @@ interface EditableQuestion {
   include: boolean;
 }
 
+type MessageTone = 'friendly' | 'formal' | 'whatsapp';
+
 const priorities = [
   ['ask-first', 'Ask first'],
   ['important', 'Important'],
@@ -33,6 +35,7 @@ export function QuestionsPanel({ questions, findings, onJumpToFinding, onAnnounc
   const [includeGreeting, setIncludeGreeting] = useState(false);
   const [notice, setNotice] = useState('');
   const [fallbackText, setFallbackText] = useState<string | null>(null);
+  const [tone, setTone] = useState<MessageTone>('friendly');
 
   const visible = expanded ? items : items.slice(0, 7);
   const selectedCount = items.filter((item) => item.include).length;
@@ -95,6 +98,40 @@ export function QuestionsPanel({ questions, findings, onJumpToFinding, onAnnounc
       .map((item) => item.question)
       .filter((question) => question.text.trim());
     const text = questionsToText(selected, { numbered: true, includeGreeting });
+    const success = await copyText(text);
+    if (success) {
+      setFallbackText(null);
+      setNotice(uiCopy.copySuccess);
+      onAnnounce(uiCopy.copySuccess);
+    } else {
+      setFallbackText(text);
+      setNotice(uiCopy.copyFailure);
+      onAnnounce(uiCopy.copyFailure);
+    }
+  };
+
+  const buildMessage = (): string => {
+    const selected = items
+      .filter((item) => item.include)
+      .map((item) => item.question.text.trim())
+      .filter((text) => text.length > 0);
+    if (selected.length === 0) return '';
+    if (tone === 'formal') {
+      return `Hello,\n\nBefore we begin, please clarify the following:\n\n${selected.map((text, index) => `${index + 1}. ${text}`).join('\n')}\n\nThank you.`;
+    }
+    if (tone === 'whatsapp') {
+      return `A few quick points before we start:\n\n${selected.map((text) => `• ${text}`).join('\n')}\n\nThanks!`;
+    }
+    return `Hi, before I start, a few quick questions so we are aligned:\n\n${selected.map((text, index) => `${index + 1}. ${text}`).join('\n')}\n\nThanks!`;
+  };
+
+  const copyMessage = async () => {
+    const text = buildMessage();
+    if (!text) {
+      setNotice('Select at least one question to compose a message.');
+      onAnnounce('Select at least one question to compose a message.');
+      return;
+    }
     const success = await copyText(text);
     if (success) {
       setFallbackText(null);
@@ -186,6 +223,39 @@ export function QuestionsPanel({ questions, findings, onJumpToFinding, onAnnounc
           {expanded ? 'Show top 7 questions' : `Show all ${items.length} questions`}
         </button>
       )}
+
+      <section aria-labelledby="message-composer-heading" className="rounded-card border border-brand-line bg-white p-4">
+        <h3 id="message-composer-heading" className="font-bold">Message composer</h3>
+        <p className="mt-1 text-sm text-brand-muted">Uses only the selected, edited questions. Nothing is sent automatically.</p>
+        <div className="mt-3">
+          <label htmlFor="message-tone" className="text-sm font-bold">Tone</label>
+          <select
+            id="message-tone"
+            value={tone}
+            onChange={(event) => setTone(event.target.value as MessageTone)}
+            className="mt-2 min-h-11 w-full rounded-input border border-brand-line bg-white px-3"
+          >
+            <option value="friendly">Friendly chat</option>
+            <option value="formal">Formal email</option>
+            <option value="whatsapp">Short WhatsApp</option>
+          </select>
+        </div>
+        <label htmlFor="composed-message" className="mt-4 block text-sm font-bold">Ready-to-send preview</label>
+        <textarea
+          id="composed-message"
+          readOnly
+          value={buildMessage()}
+          rows={8}
+          className="mt-2 w-full resize-y rounded-input border border-brand-line p-3"
+        />
+        <button
+          type="button"
+          onClick={() => void copyMessage()}
+          className="mt-3 min-h-11 rounded-input border border-brand-line px-4 py-2 font-bold"
+        >
+          Copy composed message
+        </button>
+      </section>
 
       {fallbackText !== null && (
         <div role="dialog" aria-label="Questions copy fallback" className="rounded-card border border-brand-line bg-white p-4">

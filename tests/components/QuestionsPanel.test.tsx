@@ -83,4 +83,32 @@ describe('QuestionsPanel', () => {
     );
     expect(screen.getByText(/Nothing to ask/)).toBeInTheDocument();
   });
+
+  it('composes a selected-question message in three honest templates', async () => {
+    const user = userEvent.setup();
+    const first = REQUEST_SAMPLES[0];
+    if (!first) throw new Error('Missing sample');
+    const analysis = analyzeRules(first.text);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    render(
+      <QuestionsPanel
+        questions={analysis.questions}
+        findings={analysis.findings}
+        onJumpToFinding={vi.fn()}
+        onAnnounce={vi.fn()}
+      />,
+    );
+
+    await user.selectOptions(screen.getByLabelText('Tone'), 'formal');
+    expect((screen.getByLabelText('Ready-to-send preview') as HTMLTextAreaElement).value).toContain(
+      'Before we begin, please clarify',
+    );
+    await user.click(screen.getByRole('button', { name: 'Copy composed message' }));
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalled());
+    expect(String(writeText.mock.calls[0]?.[0])).not.toContain('[object Object]');
+  });
 });
