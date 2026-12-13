@@ -55,6 +55,7 @@ The ErrorBoundary test intentionally renders a throwing component and suppresses
 - [ ] Turn **Use AI check** off; confirm the rules-only review completes. With provider configuration absent, verify the disabled notice and unchanged rules result.
 - [ ] If AI is enabled, verify secrets exist only in the server environment and confirm the provider's processing policy is acceptable for the text used.
 - [ ] Edit brief, checklist, and question text; copy each output and verify the clipboard content. Check the manual-copy fallback if clipboard permission is unavailable.
+- [ ] Edit the Alignment Pack title and content; copy it and confirm the original request is excluded. Open print preview and confirm only the pack prints.
 - [ ] Confirm unresolved brief sections say **To be confirmed** until edited.
 - [ ] Traverse the full interface with keyboard only; confirm visible focus and that tabs and dialogs are operable.
 - [ ] Test at 200% and 400% browser zoom and on a phone-sized viewport; verify no content or controls become unreachable and no horizontal scrolling occurs.

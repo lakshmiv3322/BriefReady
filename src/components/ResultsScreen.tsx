@@ -3,6 +3,7 @@ import { CheckCircle2, HelpCircle, XCircle } from 'lucide-react';
 import { generateBrief, generateChecklist } from '../core/brief.js';
 import { BriefPanel } from './BriefPanel.js';
 import { QuestionsPanel } from './QuestionsPanel.js';
+import { AlignmentPack } from './AlignmentPack.js';
 import { copy } from '../core/copy.js';
 import type { Analysis, Finding, Status } from '../core/types.js';
 
@@ -71,7 +72,7 @@ const statusIcon: Record<Status, typeof CheckCircle2> = {
 export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle', aiNotice, onSkipAi }: Props) {
   const [filter, setFilter] = useState<Status | 'all'>('all');
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'Review' | 'Brief' | 'Questions'>('Review');
+  const [activeTab, setActiveTab] = useState<'Review' | 'Brief' | 'Questions' | 'Alignment Pack'>('Review');
   const [dirty, setDirty] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<'back' | 'start-over' | null>(null);
   const [originalOpen, setOriginalOpen] = useState(false);
@@ -83,6 +84,7 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
   const [announcement, setAnnouncement] = useState('');
   const dialogRef = useRef<HTMLDialogElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const tabs = ['Review', 'Brief', 'Questions', copy.alignmentPack.tab] as const;
   const segments = useMemo(() => makeSegments(analysis.text, analysis.findings), [analysis]);
   const generatedBrief = useMemo(() => generateBrief(analysis), [analysis]);
   const generatedChecklist = useMemo(() => generateChecklist(analysis), [analysis]);
@@ -144,7 +146,10 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
   };
 
   return (
-    <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+    <main
+      id="main-content"
+      className={`mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8 ${activeTab === 'Alignment Pack' ? 'alignment-pack-print-mode' : ''}`}
+    >
       <div className="mb-6 rounded-card border border-brand-line bg-unclear-bg px-4 py-3 text-sm text-brand-ink">
         {copy.draftBanner}
       </div>
@@ -190,7 +195,55 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
         </details>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div role="tablist" aria-label="Review sections" className="mb-4 flex flex-wrap rounded-card border border-brand-line bg-white p-1">
+        {tabs.map((tab, index) => (
+          <button
+            ref={(element) => { tabRefs.current[index] = element; }}
+            type="button"
+            role="tab"
+            id={`tab-${tab.toLowerCase().replaceAll(' ', '-')}`}
+            aria-controls={`panel-${tab.toLowerCase().replaceAll(' ', '-')}`}
+            tabIndex={activeTab === tab ? 0 : -1}
+            key={tab}
+            aria-selected={activeTab === tab}
+            disabled={aiState === 'running' && tab !== 'Review'}
+            onClick={() => setActiveTab(tab)}
+            onKeyDown={(event) => {
+              if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+              event.preventDefault();
+              let next = index;
+              if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+              if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+              if (event.key === 'Home') next = 0;
+              if (event.key === 'End') next = tabs.length - 1;
+              const nextTab = tabs[next];
+              if (nextTab) {
+                setActiveTab(nextTab);
+                tabRefs.current[next]?.focus();
+              }
+            }}
+            className={`min-h-11 flex-1 rounded-lg px-3 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 ${activeTab === tab ? 'bg-brand-indigo text-white' : 'text-brand-muted'}`}
+          >
+            {tab}
+          </button>
+        ))}
+      </div>
+
+      <section
+        id="panel-alignment-pack"
+        role="tabpanel"
+        aria-labelledby="tab-alignment-pack"
+        hidden={activeTab !== 'Alignment Pack'}
+        className="alignment-pack-print-container"
+      >
+        <AlignmentPack
+          analysis={analysis}
+          onDirtyChange={setDirty}
+          onAnnounce={setAnnouncement}
+        />
+      </section>
+
+      {activeTab !== 'Alignment Pack' && <div className="grid gap-6 lg:grid-cols-2">
         <h2 id="original-heading" className="sr-only">Original request</h2>
         <details
           open={isDesktop || originalOpen}
@@ -230,44 +283,10 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
         </details>
 
         <section aria-label="Tabbed review">
-          <div role="tablist" aria-label="Review sections" className="mb-4 flex rounded-card border border-brand-line bg-white p-1">
-            {(['Review', 'Brief', 'Questions'] as const).map((tab, index) => (
-              <button
-                ref={(element) => { tabRefs.current[index] = element; }}
-                type="button"
-                role="tab"
-                id={`tab-${tab.toLowerCase()}`}
-                aria-controls={`panel-${tab.toLowerCase()}`}
-                tabIndex={activeTab === tab ? 0 : -1}
-                key={tab}
-                aria-selected={activeTab === tab}
-                disabled={aiState === 'running' && tab !== 'Review'}
-                onClick={() => setActiveTab(tab)}
-                onKeyDown={(event) => {
-                  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-                  event.preventDefault();
-                  const tabs = ['Review', 'Brief', 'Questions'] as const;
-                  let next = index;
-                  if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
-                  if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
-                  if (event.key === 'Home') next = 0;
-                  if (event.key === 'End') next = tabs.length - 1;
-                  const nextTab = tabs[next];
-                  if (nextTab) {
-                    setActiveTab(nextTab);
-                    tabRefs.current[next]?.focus();
-                  }
-                }}
-                className={`min-h-11 flex-1 rounded-lg px-3 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 ${activeTab === tab ? 'bg-brand-indigo text-white' : 'text-brand-muted'}`}
-              >
-                {tab}
-              </button>
-            ))}
-          </div>
           <div
-            id={`panel-${activeTab.toLowerCase()}`}
+            id={`panel-${activeTab.toLowerCase().replaceAll(' ', '-')}`}
             role="tabpanel"
-            aria-labelledby={`tab-${activeTab.toLowerCase()}`}
+            aria-labelledby={`tab-${activeTab.toLowerCase().replaceAll(' ', '-')}`}
           >
           {activeTab === 'Brief' ? (
             <BriefPanel
@@ -330,7 +349,7 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
           )}
           </div>
         </section>
-      </div>
+      </div>}
       <dialog
         ref={dialogRef}
         aria-labelledby="discard-title"

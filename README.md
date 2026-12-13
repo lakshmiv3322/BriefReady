@@ -2,7 +2,7 @@
 
 **From vague request to clear brief. Ask the client before you guess for them.**
 
-BriefReady helps freelancers and small teams turn one project request from chat or email into an evidence-backed draft. It keeps the original wording visible, separates confirmed facts from unclear and missing decisions, and prepares an editable brief and questions to send to the client.
+BriefReady helps freelancers and small teams turn one project request from chat or email into an evidence-backed draft. It keeps the original wording visible, separates confirmed facts from unclear and missing decisions, and prepares an editable brief, questions, and a client-ready Alignment Pack.
 
 **Live app:** `LIVE_URL_HERE` (replace this with the deployed URL before submission)
 
@@ -14,6 +14,7 @@ Replace these placeholders with screenshots from the deployed app. Use sample re
 - `[Screenshot: Review screen showing original wording, highlighted evidence, and Confirmed / Unclear / Missing findings]`
 - `[Screenshot: Editable brief and checklist with unresolved items marked To be confirmed]`
 - `[Screenshot: Prioritised, editable client questions and copy controls]`
+- `[Screenshot: Editable Alignment Pack preview with scope, open decisions, questions, and checklist]`
 - `[Screenshot: Mobile-sized review screen with no horizontal scrolling]`
 
 ## What works today
@@ -24,6 +25,7 @@ Replace these placeholders with screenshots from the deployed app. Use sample re
 - Optionally request server-side model candidates; the browser checks their quotes and merges only acceptable candidates into the rules review.
 - Edit the generated brief, checklist, and questions; add, remove, reorder, or select items; copy or download the output.
 - Keep unresolved brief sections marked **To be confirmed** and prepare prioritised questions without automatically contacting the client.
+- Prepare an editable Alignment Pack with confirmed scope, open decisions, priority questions, and a checklist. Copy or print it without including the original request.
 - Use the rules engine without a configured model provider.
 
 ## Run locally

@@ -49,6 +49,51 @@
   .shadow-soft {
     box-shadow: none !important;
   }
+
+  main.alignment-pack-print-mode {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  main.alignment-pack-print-mode > :not(.alignment-pack-print-container) {
+    display: none !important;
+  }
+
+  .alignment-pack-print-container {
+    display: block !important;
+  }
+
+  .alignment-pack-toolbar,
+  .alignment-pack-editor {
+    display: none !important;
+  }
+
+  .alignment-pack-print-text {
+    display: block !important;
+  }
+
+  .alignment-pack-heading {
+    border: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    color: #0F1B3D !important;
+    padding: 0 0 1rem !important;
+  }
+
+  .alignment-pack-heading p {
+    color: #0F1B3D !important;
+  }
+
+  .alignment-pack-preview {
+    border: 0 !important;
+    padding: 0 !important;
+  }
+
+  .alignment-pack-card,
+  .alignment-pack-preview li,
+  .alignment-pack-preview section {
+    break-inside: avoid;
+  }
 }
 
 @media (max-width: 320px) {

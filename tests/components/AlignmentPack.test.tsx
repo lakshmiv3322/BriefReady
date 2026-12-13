@@ -1,0 +1,68 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AlignmentPack } from '../../src/components/AlignmentPack.js';
+import { analyzeRules } from '../../src/core/analyze.js';
+import { REQUEST_SAMPLES } from '../../src/core/samples.js';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('AlignmentPack', () => {
+  it('creates an editable client handoff without including the pasted request', () => {
+    const sample = REQUEST_SAMPLES[0];
+    if (!sample) throw new Error('Missing sample');
+    const analysis = analyzeRules(sample.text);
+    render(
+      <AlignmentPack
+        analysis={analysis}
+        onDirtyChange={vi.fn()}
+        onAnnounce={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Confirmed scope' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Open decisions' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Priority questions' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Checklist' })).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(sample.text);
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Pack title' }), {
+      target: { value: 'Bakery website kickoff' },
+    });
+    expect(screen.getByRole('textbox', { name: 'Pack title' })).toHaveValue('Bakery website kickoff');
+  });
+
+  it('copies the edited handoff without source request text and supports print', async () => {
+    const sample = REQUEST_SAMPLES[0];
+    if (!sample) throw new Error('Missing sample');
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    const print = vi.fn();
+    Object.defineProperty(window, 'print', { configurable: true, value: print });
+    render(
+      <AlignmentPack
+        analysis={analyzeRules(sample.text)}
+        onDirtyChange={vi.fn()}
+        onAnnounce={vi.fn()}
+      />,
+    );
+
+    await user.clear(screen.getByRole('textbox', { name: 'Priority question 1' }));
+    await user.type(screen.getByRole('textbox', { name: 'Priority question 1' }), 'What launch date should we plan for?');
+    await user.click(screen.getByRole('button', { name: 'Copy alignment pack' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    const copied = String(writeText.mock.calls[0]?.[0]);
+    expect(copied).toContain('What launch date should we plan for?');
+    expect(copied).toContain('## Confirmed scope');
+    expect(copied).not.toContain(sample.text);
+
+    await user.click(screen.getByRole('button', { name: 'Print / Save as PDF' }));
+    expect(print).toHaveBeenCalledTimes(1);
+  });
+});

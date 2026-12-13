@@ -25,9 +25,24 @@ test('smoke review, brief, questions, and copy', async ({ page, context }) => {
   await expect(page.getByText('Copied to clipboard.', { exact: true }).last()).toBeVisible();
 
   await page.getByRole('tab', { name: 'Questions' }).click();
-  await expect(page.getByText('Ask first')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ask first' })).toBeVisible();
   await page.getByRole('button', { name: 'Copy selected questions' }).click();
   await expect(page.getByText('Copied to clipboard.', { exact: true }).last()).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Alignment Pack' }).click();
+  await expect(page.getByRole('heading', { name: 'Confirmed scope' })).toBeVisible();
+  await expect(page.getByTestId('original-text')).toHaveCount(0);
+  await page.getByRole('textbox', { name: 'Pack title' }).fill('Bakery alignment handoff');
+  await page.getByRole('button', { name: 'Copy alignment pack' }).click();
+  await expect(page.getByRole('tabpanel', { name: 'Alignment Pack' }).getByText('Alignment pack copied.', { exact: true })).toBeVisible();
+  const copiedPack = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copiedPack).toContain('Bakery alignment handoff');
+  expect(copiedPack).not.toContain('Budget is flexible');
+
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByRole('heading', { name: 'Confirmed scope' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Request review' })).not.toBeVisible();
+  await page.emulateMedia({ media: 'screen' });
 
   expect(issues).toEqual([]);
 });

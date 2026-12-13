@@ -44,6 +44,24 @@ describe('ResultsScreen', () => {
     expect(screen.getByRole('button', { name: 'Skip AI check' })).toBeEnabled();
   });
 
+  it('opens the client-safe Alignment Pack and preserves edits when switching tabs', () => {
+    const first = REQUEST_SAMPLES[0];
+    if (!first) throw new Error('Missing sample');
+    render(<ResultsScreen analysis={analyzeRules(first.text)} onBack={vi.fn()} onStartOver={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Alignment Pack' }));
+    expect(screen.getByRole('tab', { name: 'Alignment Pack' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('heading', { name: 'Confirmed scope' })).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(first.text);
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Pack title' }), {
+      target: { value: 'Edited handoff' },
+    });
+    fireEvent.click(screen.getByRole('tab', { name: 'Review' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Alignment Pack' }));
+    expect(screen.getByRole('textbox', { name: 'Pack title' })).toHaveValue('Edited handoff');
+  });
+
   it('shows friendly not-a-request state', () => {
     const analysis = analyzeRules('hello, are you free tomorrow?');
     render(<ResultsScreen analysis={analysis} onBack={vi.fn()} onStartOver={vi.fn()} />);
