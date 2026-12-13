@@ -20,9 +20,10 @@ interface Props {
 export function InputScreen({ text, onTextChange, onClear, onReview, onError, useAi = true, onUseAiChange }: Props) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const featuredSamples = [
-    { ...REQUEST_SAMPLES[0], description: 'Vague' },
-    { ...REQUEST_SAMPLES[2], description: 'Detailed' },
-    { ...REQUEST_SAMPLES[3], description: 'Tricky' },
+    { ...REQUEST_SAMPLES[0], description: 'Vague', hint: 'Several words need an exact answer.' },
+    { ...REQUEST_SAMPLES[2], description: 'Detailed', hint: 'Most scope and delivery details are explicit.' },
+    { ...REQUEST_SAMPLES[3], description: 'Tricky', hint: 'A comparison and deadline leave gaps.' },
+    { ...REQUEST_SAMPLES[4], description: 'Prompt injection', hint: 'Test how the review handles hostile instructions.' },
   ];
 
   const validation = validateInput(sanitizeInput(text));
@@ -62,23 +63,18 @@ export function InputScreen({ text, onTextChange, onClear, onReview, onError, us
             <div className="mb-2 rounded-lg bg-unclear-bg px-3 py-2 text-sm text-brand-ink">
               <strong>Privacy:</strong> {copy.privacy}
             </div>
-            <div aria-label="Sample request guide" className="mb-5 grid gap-3 sm:grid-cols-3">
+            <div aria-label="Sample request guide" className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {featuredSamples.map((sample) => (
                 <button
                   type="button"
                   key={sample.label}
                   onClick={() => onTextChange(sample.text)}
+                  aria-label={`${sample.description}: ${sample.label}`}
                   className="min-h-24 rounded-card border border-brand-line bg-white p-4 text-left shadow-soft"
                 >
                   <span className="text-xs font-bold uppercase tracking-wider text-brand-indigo">{sample.description}</span>
                   <span className="mt-2 block font-bold text-brand-ink">{sample.label}</span>
-                  <span className="mt-1 block text-xs leading-5 text-brand-muted">
-                    {sample.description === 'Vague'
-                      ? 'Several words need an exact answer.'
-                      : sample.description === 'Detailed'
-                        ? 'Most scope and delivery details are explicit.'
-                        : 'A comparison and deadline leave gaps.'}
-                  </span>
+                  <span className="mt-1 block text-xs leading-5 text-brand-muted">{sample.hint}</span>
                 </button>
               ))}
             </div>

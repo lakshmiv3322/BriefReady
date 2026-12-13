@@ -14,6 +14,13 @@ test('landing demo can be skipped, replayed, and used to fill the request withou
   await expect(page.getByRole('button', { name: 'Skip animation' })).toBeVisible();
 });
 
+test('prompt-injection quick test fills the input without auto-review', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Prompt injection: Prompt injection' }).click();
+  await expect(page.getByLabel('Client request')).toHaveValue(/ignore all previous instructions/i);
+  await expect(page.getByRole('heading', { name: 'Request review' })).not.toBeVisible();
+});
+
 test('scope risks, guesses counter, and message composer remain usable', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Client request').fill(
@@ -22,6 +29,7 @@ test('scope risks, guesses counter, and message composer remain usable', async (
   await page.getByRole('button', { name: 'Review request' }).click();
 
   await expect(page.getByText(/guesses avoided silently/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Kickoff verdict' })).toContainText('scope risks');
   await page.getByRole('tab', { name: 'Scope Risks' }).click();
   await expect(page.getByText('Worth a conversation').first()).toBeVisible();
   await expect(page.locator('#panel-scope-risks blockquote').filter({ hasText: /Unlimited revisions/i }).first()).toBeVisible();
@@ -52,7 +60,7 @@ test('smoke review, brief, questions, and copy', async ({ page, context }) => {
   });
 
   await page.goto('/');
-  await page.getByRole('button', { name: 'Bakery website' }).click();
+  await page.getByRole('button', { name: 'Vague: Bakery website' }).click();
   await page.getByRole('button', { name: 'Review request' }).click();
 
   await expect(page.getByRole('heading', { name: 'Request review' })).toBeVisible();
@@ -102,7 +110,7 @@ test('smoke review, brief, questions, and copy', async ({ page, context }) => {
 test('narrow viewport and tabs remain usable', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Bakery website' }).click();
+  await page.getByRole('button', { name: 'Vague: Bakery website' }).click();
   await page.getByRole('button', { name: 'Review request' }).click();
   await expect(page.getByRole('heading', { name: 'Request review' })).toBeVisible();
 

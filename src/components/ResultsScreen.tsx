@@ -9,6 +9,7 @@ import { KickoffReadiness } from './KickoffReadiness.js';
 import { ScopeRisks } from './ScopeRisks.js';
 import { copy } from '../core/copy.js';
 import type { Analysis, Finding, Status } from '../core/types.js';
+import { getExpectationGaps } from '../core/expectationGap.js';
 
 interface Props {
   analysis: Analysis;
@@ -75,6 +76,7 @@ const statusIcon: Record<Status, typeof CheckCircle2> = {
 export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle', aiNotice, onSkipAi }: Props) {
   const [filter, setFilter] = useState<Status | 'all'>('all');
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [selectedGapId, setSelectedGapId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'Review' | 'Brief' | 'Questions' | 'Alignment Pack' | 'Expectation Gap' | 'Kickoff Readiness' | 'Scope Risks'>('Review');
   const [dirty, setDirty] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<'back' | 'start-over' | null>(null);
@@ -89,6 +91,7 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const tabs = ['Review', 'Brief', 'Questions', copy.alignmentPack.tab, copy.expectationGap.tab, copy.kickoffReadiness.tab, 'Scope Risks'] as const;
   const segments = useMemo(() => makeSegments(analysis.text, analysis.findings), [analysis]);
+  const expectationGaps = useMemo(() => getExpectationGaps(analysis.findings), [analysis.findings]);
   const generatedBrief = useMemo(() => generateBrief(analysis), [analysis]);
   const generatedChecklist = useMemo(() => generateChecklist(analysis), [analysis]);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -125,10 +128,14 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
     unclear: analysis.findings.filter((finding) => finding.status === 'unclear').length,
     missing: analysis.findings.filter((finding) => finding.status === 'missing').length,
   };
+  const selectedGap = expectationGaps.find((gap) => gap.findingId === selectedGapId) ?? null;
   const visible = analysis.findings.filter((finding) => filter === 'all' || finding.status === filter);
   const scrollToCard = (findingId: string) => {
     setActiveId(findingId);
-    document.getElementById(`finding-${findingId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const card = document.getElementById(`finding-${findingId}`);
+    if (typeof card?.scrollIntoView === 'function') {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   };
   const requestNavigation = (target: 'back' | 'start-over') => {
     if (dirty) {
@@ -156,6 +163,29 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
       <div className="mb-6 rounded-card border border-brand-line bg-unclear-bg px-4 py-3 text-sm text-brand-ink">
         {copy.draftBanner}
       </div>
+      <section aria-label="Kickoff verdict" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-card border border-brand-line bg-white px-4 py-3 shadow-soft">
+        <p className="text-sm font-bold text-brand-ink">
+          {counts.unclear + counts.missing + analysis.scopeRisks.length > 0
+            ? `Not ready for kickoff — ${counts.unclear} vague ${counts.unclear === 1 ? 'term' : 'terms'}, ${counts.missing} missing ${counts.missing === 1 ? 'decision' : 'decisions'}, ${analysis.scopeRisks.length} scope ${analysis.scopeRisks.length === 1 ? 'risk' : 'risks'}`
+            : 'No open decisions or scope-risk phrases were detected.'}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('Expectation Gap')}
+            className="min-h-11 rounded-pill border border-brand-line bg-unclear-bg px-3 py-2 text-sm font-bold text-unclear-fg"
+          >
+            Expectation Gaps {expectationGaps.length}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('Scope Risks')}
+            className="min-h-11 rounded-pill border border-brand-line bg-unclear-bg px-3 py-2 text-sm font-bold text-unclear-fg"
+          >
+            Scope Risks {analysis.scopeRisks.length}
+          </button>
+        </div>
+      </section>
       {aiState === 'running' && (
         <div className="mb-6 flex items-center justify-between gap-3 rounded-card border border-brand-line bg-brand-indigo-soft px-4 py-3 text-sm">
           <span>AI check running…</span>
@@ -325,7 +355,13 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
                   className={`cursor-pointer rounded px-0.5 ${segment.status === 'confirmed' ? 'bg-confirmed-mark' : 'bg-unclear-mark'} ${activeId && segment.findingIds.includes(activeId) ? 'ring-2 ring-brand-indigo' : ''}`}
                   onClick={() => {
                     const findingId = segment.findingIds[0];
-                    if (findingId) scrollToCard(findingId);
+                    if (findingId) {
+                      scrollToCard(findingId);
+                      const gap = expectationGaps.find((candidate) =>
+                        segment.findingIds.includes(candidate.findingId),
+                      );
+                      setSelectedGapId(gap?.findingId ?? null);
+                    }
                   }}
                   aria-label={`${statusLabel[segment.status]}: ${segment.text}`}
                 >
@@ -343,6 +379,34 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
         </details>
 
         <section aria-label="Tabbed review">
+          {activeTab === 'Review' && selectedGap && (
+            <section aria-labelledby="expectation-preview-heading" className="mb-5 rounded-card border border-unclear-mark bg-unclear-bg p-4 shadow-soft">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 id="expectation-preview-heading" className="font-bold text-brand-ink">
+                    {selectedGap.readings.length} ways a client might mean this
+                  </h2>
+                  <p className="mt-1 text-sm font-semibold text-unclear-fg">“{selectedGap.quote}”</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('Expectation Gap')}
+                  className="min-h-11 rounded-input border border-brand-line bg-white px-3 py-2 text-sm font-bold text-brand-indigo"
+                >
+                  See full Expectation Gap
+                </button>
+              </div>
+              <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                {selectedGap.readings.map((reading, index) => (
+                  <div key={`${selectedGap.findingId}-${reading.title}`} className="rounded-card border border-brand-line bg-white p-3">
+                    <p className="text-xs font-bold uppercase tracking-wider text-brand-muted">Possible reading {index + 1}</p>
+                    <p className="mt-1 text-sm font-bold text-brand-ink">{reading.title}</p>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-3 text-xs text-brand-muted">Possible interpretations, not facts about what the client meant.</p>
+            </section>
+          )}
           <div
             id={`panel-${activeTab.toLowerCase().replaceAll(' ', '-')}`}
             role="tabpanel"
@@ -383,7 +447,14 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
                         type="button"
                         id={`finding-${finding.id}`}
                         key={finding.id}
-                        onClick={() => scrollToCard(finding.id)}
+                        onClick={() => {
+                          scrollToCard(finding.id);
+                          setSelectedGapId(
+                            finding.status === 'unclear' && expectationGaps.some((gap) => gap.findingId === finding.id)
+                              ? finding.id
+                              : null,
+                          );
+                        }}
                         className={`block w-full text-left rounded-card border p-4 ${activeId === finding.id ? 'border-brand-indigo ring-2 ring-brand-indigo-soft' : 'border-brand-line'} ${status === 'confirmed' ? 'bg-confirmed-bg' : status === 'unclear' ? 'bg-unclear-bg' : 'bg-missing-bg'}`}
                       >
                         <div className="flex items-center gap-2">

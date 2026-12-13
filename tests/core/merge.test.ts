@@ -13,6 +13,7 @@ describe('mergeModelFindings', () => {
     const merged = mergeModelFindings(analysis, candidates);
     expect(merged.added).toBe(0);
     expect(merged.rejected).toBe(2);
+    expect(merged.ungroundedBlocked).toBe(2);
   });
 
   it('accepts grounded exact evidence and rebuilds questions', () => {
@@ -23,6 +24,7 @@ describe('mergeModelFindings', () => {
     const merged = mergeModelFindings(analysis, candidates);
     expect(merged.analysis.mode).toBe('rules+ai');
     expect(merged.added).toBeGreaterThanOrEqual(1);
+    expect(merged.ungroundedBlocked).toBe(0);
   });
 
   it('caps missing candidates at three', () => {
@@ -38,6 +40,14 @@ describe('mergeModelFindings', () => {
     }));
     const merged = mergeModelFindings(analysis, candidates);
     expect(merged.added).toBeLessThanOrEqual(3);
+  });
+
+  it('counts unsupported quote claims blocked by the trust check', () => {
+    const analysis = analyzeRules('Build a website.');
+    const merged = mergeModelFindings(analysis, [
+      { status: 'confirmed', category: 'feature', decision: 'core_features', label: 'Payments', quote: 'fabricated payment evidence', reason: 'Unsupported.', question: null },
+    ]);
+    expect(merged.ungroundedBlocked).toBe(1);
   });
 
   it('sanitises hostile markup', () => {

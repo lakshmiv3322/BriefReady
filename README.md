@@ -6,16 +6,28 @@ BriefReady helps freelancers and small teams turn one project request from chat 
 
 **Live app:** `LIVE_URL_HERE` (replace this with the deployed URL before submission)
 
-## Screenshots to capture
+## Screenshots
 
-Replace these placeholders with screenshots from the deployed app. Use sample requests or redact client information.
+### Landing hero
 
-- `[Screenshot: Input screen with the privacy note and sample menu]`
-- `[Screenshot: Landing hero showing the bakery example and Try bakery example action]`
-- `[Screenshot: Review screen showing original wording, highlighted evidence, and Confirmed / Unclear / Missing findings]`
+![BriefReady landing hero](./docs/screenshots/landing-hero.png)
+
+### Sample picker and request input
+
+![Vague, detailed, and tricky sample cards above the request input](./docs/screenshots/sample-picker-and-input.png)
+
+### Request review
+
+![Request review with the original wording and confirmed findings](./docs/screenshots/request-review.png)
+
+### Alignment Pack
+
+![Editable Alignment Pack with project summary and confirmed scope](./docs/screenshots/alignment-pack.png)
+
+Additional placeholders:
+
 - `[Screenshot: Editable brief and checklist with unresolved items marked To be confirmed]`
 - `[Screenshot: Prioritised, editable client questions and copy controls]`
-- `[Screenshot: Editable Alignment Pack preview with scope, open decisions, questions, and checklist]`
 - `[Screenshot: Expectation Gap comparing possible readings of vague wording]`
 - `[Screenshot: Mobile-sized review screen with no horizontal scrolling]`
 
@@ -33,7 +45,9 @@ Replace these placeholders with screenshots from the deployed app. Use sample re
 - Preview the workflow in an animated bakery example; skip or replay it, respect reduced-motion preferences, and load the sample without automatically starting a review.
 - Flag scope and payment phrases as “worth a conversation,” show the exact quote and reason, and feed suggested clarifying questions into the existing question list.
 - Compose selected, edited questions in friendly chat, formal email, or short WhatsApp templates; no message is sent automatically.
-- Show a plain guesses-avoided count and offer three first-time guide cards for vague, detailed, and tricky sample requests.
+- Show a plain guesses-avoided count and offer four first-time guide cards for vague, detailed, tricky, and prompt-injection test samples.
+- Make AI trust checks visible with the number of accepted grounded findings and ungrounded claims blocked.
+- Preview possible Expectation Gap readings directly from an unclear phrase or finding, and show a kickoff verdict with shortcuts to gaps and scope risks.
 - Copy the complete Alignment Pack with one **Copy everything** action.
 - Use the rules engine without a configured model provider.
 

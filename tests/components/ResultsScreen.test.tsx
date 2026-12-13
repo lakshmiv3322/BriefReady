@@ -74,6 +74,43 @@ describe('ResultsScreen', () => {
     expect(screen.getAllByText('Minimal and spacious').length).toBeGreaterThan(0);
   });
 
+  it('previews illustrative readings when an unclear quote is clicked and links to the full tab', () => {
+    const sample = REQUEST_SAMPLES[0];
+    if (!sample) throw new Error('Missing sample');
+    render(<ResultsScreen analysis={analyzeRules(sample.text)} onBack={vi.fn()} onStartOver={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Unclear: ASAP' }));
+    expect(screen.getByRole('heading', { name: '3 ways a client might mean this' })).toBeInTheDocument();
+    expect(screen.getAllByText('Possible reading 1').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'See full Expectation Gap' }));
+    expect(screen.getByRole('tab', { name: 'Expectation Gap' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('shows kickoff verdict counts and clickable shortcuts', () => {
+    const sample = REQUEST_SAMPLES[0];
+    if (!sample) throw new Error('Missing sample');
+    render(<ResultsScreen analysis={analyzeRules(sample.text)} onBack={vi.fn()} onStartOver={vi.fn()} />);
+
+    expect(screen.getByRole('region', { name: 'Kickoff verdict' })).toHaveTextContent(/Not ready for kickoff/);
+    fireEvent.click(screen.getByRole('button', { name: /Expectation Gaps/ }));
+    expect(screen.getByRole('tab', { name: 'Expectation Gap' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('shows accepted-candidate and ungrounded-claim counts after model review', () => {
+    const sample = REQUEST_SAMPLES[0];
+    if (!sample) throw new Error('Missing sample');
+    render(
+      <ResultsScreen
+        analysis={analyzeRules(sample.text)}
+        onBack={vi.fn()}
+        onStartOver={vi.fn()}
+        aiState="done"
+        aiNotice="AI check: 2 finding candidates accepted after checks · 1 ungrounded claim blocked."
+      />,
+    );
+    expect(screen.getAllByText(/2 finding candidates accepted after checks · 1 ungrounded claim blocked/)).toHaveLength(2);
+  });
+
   it('opens the Kickoff Readiness work queue', () => {
     const first = REQUEST_SAMPLES[0];
     if (!first) throw new Error('Missing sample');

@@ -36,6 +36,15 @@ describe('InputScreen', () => {
     expect(screen.getByText('Vague')).toBeInTheDocument();
     expect(screen.getByText('Detailed')).toBeInTheDocument();
     expect(screen.getByText('Tricky')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Prompt injection: Prompt injection' })).toBeInTheDocument();
+  });
+
+  it('loads the prompt-injection sample without starting the review', async () => {
+    const user = userEvent.setup();
+    const { onTextChange, onReview } = setup();
+    await user.click(screen.getByRole('button', { name: 'Prompt injection: Prompt injection' }));
+    expect(onTextChange).toHaveBeenCalledWith(REQUEST_SAMPLES[4].text);
+    expect(onReview).not.toHaveBeenCalled();
   });
 
   it('fills the bakery example without starting a review and supports skipping and replaying the animation', async () => {

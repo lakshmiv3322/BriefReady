@@ -44,9 +44,7 @@ export default function App() {
         dispatch({
           type: 'ai-settle',
           analysis: merged.analysis,
-          notice: merged.added > 0
-            ? `AI check added ${merged.added} item${merged.added === 1 ? '' : 's'}.`
-            : 'AI check found nothing to add.',
+          notice: `AI check: ${merged.added} finding candidate${merged.added === 1 ? '' : 's'} accepted after checks · ${merged.ungroundedBlocked} ungrounded claim${merged.ungroundedBlocked === 1 ? '' : 's'} blocked.`,
         });
       })
       .finally(() => {

@@ -9,7 +9,7 @@ afterEach(() => {
 });
 
 describe('App AI review flow', () => {
-  it('settles successfully when the AI check finds nothing to add', async () => {
+  it('shows candidate acceptance and blocked-claim counts after an empty AI response', async () => {
     const user = userEvent.setup();
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
       ok: true,
@@ -20,7 +20,7 @@ describe('App AI review flow', () => {
     await user.type(screen.getByLabelText('Client request'), 'Build a modern website');
     await user.click(screen.getByRole('button', { name: 'Review request' }));
 
-    expect(await screen.findAllByText('AI check found nothing to add.')).toHaveLength(2);
+    expect(await screen.findAllByText('AI check: 0 finding candidates accepted after checks · 0 ungrounded claims blocked.')).toHaveLength(2);
     expect(screen.getByText('Rule-based + AI-checked')).toBeInTheDocument();
   });
 

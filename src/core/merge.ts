@@ -28,9 +28,10 @@ function overlapsAtLeast50(a: Finding, start: number, end: number): boolean {
 export function mergeModelFindings(
   analysis: Analysis,
   candidates: ModelFinding[],
-): { analysis: Analysis; added: number; rejected: number } {
+): { analysis: Analysis; added: number; rejected: number; ungroundedBlocked: number } {
   let added = 0;
   let rejected = 0;
+  let ungroundedBlocked = 0;
   let missingCount = 0;
   const findings = [...analysis.findings];
 
@@ -81,11 +82,13 @@ export function mergeModelFindings(
 
     if (!candidate.quote) {
       rejected += 1;
+      ungroundedBlocked += 1;
       continue;
     }
     const located = locateQuote(analysis.text, candidate.quote);
     if (!located) {
       rejected += 1;
+      ungroundedBlocked += 1;
       continue;
     }
 
@@ -96,6 +99,7 @@ export function mergeModelFindings(
       const grounded = words.length === 0 || words.filter((word) => quoteWords.includes(word)).length / words.length >= 0.6;
       if (!grounded) {
         rejected += 1;
+        ungroundedBlocked += 1;
         continue;
       }
       if (/\b(?:modern|simple|clean|minimal|professional|asap|soon|quickly|flexible)\b/iu.test(candidate.quote)) {
@@ -167,6 +171,7 @@ export function mergeModelFindings(
   return {
     added,
     rejected,
+    ungroundedBlocked,
     analysis: { ...analysis, findings, questions: mergedQuestions, mode: 'rules+ai' },
   };
 }

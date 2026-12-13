@@ -21,10 +21,10 @@ Latest verification:
 | -------------------------------------------- | ------------------------------------------------------------------ |
 | ESLint                                       | Pass                                                               |
 | TypeScript app and NodeNext server checks    | Pass                                                               |
-| Vitest                                       | 26 files, 119 tests passed                                         |
+| Vitest                                       | 26 files, 127 tests passed                                         |
 | Production build                             | Pass                                                               |
 | Production output secret scan                | Pass; 11 files scanned                                             |
-| Playwright Chromium                          | 4 smoke tests passed                                               |
+| Playwright Chromium                          | 6 smoke tests passed                                               |
 | Built app under the configured CSP           | Pass; review flow, local font loading, and browser console checked |
 | Vite preview `/api/analyze` with AI disabled | HTTP 200, `DISABLED` JSON response                                 |
 
@@ -40,13 +40,13 @@ The ErrorBoundary test intentionally renders a throwing component and suppresses
 | Rule findings            | Bakery outcomes, detailed request negative case, case variants including `A.S.A.P.`, word boundaries, repeated terms, merged style phrases        | `tests/core/vague.test.ts`, `tests/core/analyze.test.ts`           |
 | Extraction and decisions | Negation/questions, explicit quantities and responsibility, signature lines, vague quote exclusion, ranked deadline/pages/budget questions        | `tests/core/extract.test.ts`, `tests/core/analyze.test.ts`         |
 | Brief and checklist      | Confirmed-only content, `To be confirmed`, injection-like text, client/deliverable/confirm items                                                  | `tests/core/brief.test.ts`, `tests/hooks/briefReducer.test.ts`     |
-| Model trust              | Fabricated quotes, grounded candidates, status/overlap merging, cap on missing candidates, hostile markup                                         | `tests/core/merge.test.ts`                                         |
+| Model trust              | Fabricated quotes and visible blocked-claim count, grounded candidates and visible accepted count, status/overlap merging, cap on missing candidates, hostile markup | `tests/core/merge.test.ts`, `tests/components/ResultsScreen.test.tsx` |
 | Output                   | Stable Markdown, clean plain text, no `undefined`/`null`, clipboard fallback and download naming                                                  | `tests/core/serialize.test.ts`, `tests/lib/export.test.ts`         |
 | Security invariants      | No storage APIs or unsafe HTML APIs in app source; no `console.log`/`console.debug`, TODO/FIXME, or unsafe `any` markers                          | `tests/security.test.ts`                                           |
 | Accessibility            | Colour contrast thresholds                                                                                                                        | `tests/accessibility.test.ts`                                      |
 | UI flows                 | Review filters and original quote rendering; brief/question editing and copying; friendly invalid-request and error-boundary states               | `tests/components/`, `tests/hooks/`                                |
-| Product polish           | Editable Alignment Pack; original-request exclusion; print-only packing; curated Expectation Gap readings; in-memory kickoff tracker; skippable/replayable landing demo and reduced-motion behavior; scope-risk hits; tone-based message composition; sample guide cards | `tests/components/AlignmentPack.test.tsx`, `tests/components/ResultsScreen.test.tsx`, `tests/components/InputScreen.test.tsx`, `tests/components/QuestionsPanel.test.tsx`, `tests/e2e/smoke.spec.ts` |
-| Browser smoke            | Landing example fill without auto-review; scope-risk and guesses counter behavior; reduced-motion behavior; review, brief edit/copy, question copy, no console error/warning, 320 px width, keyboard tab movement | `tests/e2e/smoke.spec.ts`                                          |
+| Product polish           | Editable Alignment Pack; original-request exclusion; print-only packing; curated Expectation Gap readings with Review preview; kickoff verdict shortcuts; in-memory kickoff tracker; skippable/replayable landing demo; scope-risk hits; tone-based message composition; four sample cards including prompt injection | `tests/components/AlignmentPack.test.tsx`, `tests/components/ResultsScreen.test.tsx`, `tests/components/InputScreen.test.tsx`, `tests/components/QuestionsPanel.test.tsx`, `tests/e2e/smoke.spec.ts` |
+| Browser smoke            | Landing example and prompt-injection sample; kickoff shortcuts; scope-risk and guesses counter behavior; reduced-motion behavior; review, brief edit/copy, question copy, no console error/warning, 320 px width, keyboard tab movement | `tests/e2e/smoke.spec.ts`                                          |
 
 ## Manual QA checklist
 
