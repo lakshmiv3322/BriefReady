@@ -13,13 +13,20 @@ Generate prioritised client questions with evidence links; edit, select, reorder
 Edit brief and checklist items, add or remove items, reset generated content, copy in multiple formats, and download the brief as Markdown.
 Optionally request server-side model findings and verify candidate evidence in the browser before merging.
 Continue with the rules-based review when AI is disabled or unavailable.
+Prepare an editable, print-ready Alignment Pack that excludes the pasted request by default and supports copy/print output.
+Explore curated Expectation Gap readings for ambiguous wording and open a compact preview directly from a highlighted review phrase.
+Track high-impact open decisions with an in-memory Kickoff Readiness work queue.
+Add a scope/payment risk scanner that labels hits as worth a conversation and suggests exact questions.
+Compose selected edited questions in friendly chat, formal email, or short WhatsApp templates.
+Show a plain guesses-avoided count, four first-time sample cards, a kickoff verdict, and shortcuts to the highest-value review tools.
+Expose visible AI trust counts for accepted verified candidates and blocked ungrounded claims.
 ```
 
 ## Technology and implementation details
 
 BriefReady is a single-page React 18, TypeScript, Vite, and Tailwind CSS 3 app with one Vercel serverless endpoint. The browser runs a deterministic TypeScript rules engine to extract supported details, identify vague language, mark missing decisions, and rank questions. When the AI check is enabled, the browser can send the request to `/api/analyze`; the server validates it and calls the configured Gemini, OpenAI-compatible, or Anthropic provider. The model returns candidates only. The browser verifies that quotes exist in the original text, rejects unsupported candidates, handles overlap conservatively, and rebuilds the questions.
 
-The verified build includes 85 unit tests across 20 files and two passing Playwright Chromium smoke tests. The production output is 494,359 bytes across 11 files; the JavaScript bundle is 259.91 kB (77.19 kB gzip).
+The verified build includes 127 unit tests across 26 files and six passing Playwright Chromium smoke tests. The production build and 11-file secret scan pass; the current production JavaScript bundle is approximately 313 kB (approximately 91 kB gzip), with 18.76 kB of CSS.
 
 The hardest engineering work was preserving exact quote offsets while normalising punctuation and whitespace, preventing vague language from becoming falsely Confirmed, constraining model output to evidence from the user's text, and keeping a complete baseline review when the optional provider cannot run.
 
@@ -30,6 +37,8 @@ The hardest engineering work was preserving exact quote offsets while normalisin
 - **Server API:** The server-side key and input length limit remain as proposed. The Vercel function, Vite development middleware, and Vite preview use the same request handler so local and deployed request behavior share the same implementation.
 - **AI control:** Added the **Use AI check** switch, skip action, and status notice so users can choose rules-only analysis or stop waiting for the optional model call.
 - **Review and editing:** The implemented interface includes filters, highlighted original quotes, an editable brief/checklist, and prioritised questions. The original plan mentioned editing findings themselves; the current app edits the generated brief, checklist, and questions, but not the underlying finding cards.
+- **Discovery and trust polish:** The review now starts with a kickoff verdict and shortcut badges for Expectation Gap and Scope Risks. Highlighted unclear phrases can open a compact interpretation preview. The input also includes an explicit prompt-injection quick test, and successful AI reviews show accepted candidate and blocked ungrounded-claim counts.
+- **Freelancer handoff tools:** Alignment Pack, Scope Risks, and tone-based message composition are shipped as in-memory, editable tools. They do not contact clients or create saved records.
 - **Privacy and data:** No accounts or database were added. Request content remains in page state and is not saved by the app. When the AI check is enabled and a provider is configured, request text is sent to that provider; this external processing is a necessary disclosure beyond a purely local workflow.
 - **Visual identity and stack:** No changes to the proposed React/Vite/Tailwind stack or the navy/indigo and status-colour visual direction.
 - **Not implemented from the proposal:** Automated external integrations and automatic client messaging remain out of scope. The app generates content for the user to review and send themselves.
@@ -73,8 +82,8 @@ The hardest engineering work was preserving exact quote offsets while normalisin
 ### Slide 5 — Engineering and test evidence
 
 - React, Vite, TypeScript, Tailwind CSS, Vercel function.
-- 85 unit tests across 20 files; 2 passing Chromium smoke tests.
-- Production build and secret scan passed; list the measured JS/CSS bundle sizes.
+- 127 unit tests across 26 files; 6 passing Chromium smoke tests.
+- Production build and secret scan passed; the production JavaScript bundle is approximately 313 kB (91 kB gzip) and CSS is approximately 18.76 kB.
 - Screenshot: test output or production deployment with sensitive information removed.
 
 ### Slide 6 — What changed and what remains

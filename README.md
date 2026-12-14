@@ -24,13 +24,6 @@ BriefReady helps freelancers and small teams turn one project request from chat 
 
 ![Editable Alignment Pack with project summary and confirmed scope](./docs/screenshots/alignment-pack.png)
 
-Additional placeholders:
-
-- `[Screenshot: Editable brief and checklist with unresolved items marked To be confirmed]`
-- `[Screenshot: Prioritised, editable client questions and copy controls]`
-- `[Screenshot: Expectation Gap comparing possible readings of vague wording]`
-- `[Screenshot: Mobile-sized review screen with no horizontal scrolling]`
-
 ## What works today
 
 - Paste one request (12–8,000 characters), or load a built-in sample.
@@ -67,7 +60,7 @@ npm run check
 npm run test:e2e
 ```
 
-`npm run check` runs lint, type-checking, the unit tests, a production build, and the production-output secret scan. `npm run test:e2e` runs the two Playwright Chromium smoke tests and starts Vite dev if needed. To inspect the built site locally, run `npm run build` followed by `npm run preview`.
+`npm run check` runs lint, type-checking, the unit tests, a production build, and the production-output secret scan. `npm run test:e2e` runs the Playwright Chromium smoke tests and starts Vite dev if needed. To inspect the built site locally, run `npm run build` followed by `npm run preview`.
 
 Deployment instructions are in [docs/DEPLOY.md](./docs/DEPLOY.md). Architecture and test details are in [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) and [docs/TESTING.md](./docs/TESTING.md).
 
@@ -166,8 +159,8 @@ For details, see [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
 
 Latest verification:
 
-- `npm run check`: passed; 26 unit-test files and 119 tests passed, TypeScript and ESLint passed, production build completed, and 11 output files passed the secret scan.
-- `npm run test:e2e`: passed; 4 Chromium smoke tests, including the landing example, reduced-motion behavior, editing/copy actions, and a 320 px viewport check.
+- `npm run check`: passed; 26 unit-test files and 127 tests passed, TypeScript and ESLint passed, production build completed, and 11 output files passed the secret scan.
+- `npm run test:e2e`: passed; 6 Chromium smoke tests, including the landing example, prompt-injection quick test, scope-risk and kickoff shortcuts, reduced-motion behavior, editing/copy actions, and a 320 px viewport check.
 - Production preview API: returned HTTP 200 with `{"ok":false,"code":"DISABLED"}` when AI was unconfigured.
 - Browser smoke under the configured Content Security Policy: app and local fonts loaded, review completed, with no browser console or page errors.
 

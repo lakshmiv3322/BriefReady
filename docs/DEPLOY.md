@@ -39,7 +39,8 @@ That response means the optional server-side model provider is disabled; the web
 ## Pre-submission checklist
 
 - [ ] Open the Production URL in a private/incognito window.
-- [ ] Use the sample menu to run every sample; verify the review, brief, checklist, and questions appear.
+- [ ] Use the four quick-test cards to run the bakery, detailed, tricky, and prompt-injection samples; verify the input fills without an automatic review.
+- [ ] Review the kickoff verdict and use the Expectation Gap and Scope Risks shortcuts before moving to the other tabs.
 - [ ] Open the browser console and confirm there are no errors or warnings during normal use.
 - [ ] Test the page at a phone-sized viewport or on a phone; check that controls remain usable and there is no horizontal scrolling.
 - [ ] Confirm the GitHub repository visibility is **Public** if required for submission.

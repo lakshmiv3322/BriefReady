@@ -24,11 +24,11 @@ flowchart TD
   Questions --> Export
 ```
 
-1. `src/components/InputScreen.tsx` accepts one request, provides sample requests, the AI toggle, and length feedback.
+1. `src/components/InputScreen.tsx` accepts one request, provides four quick-test cards, the AI toggle, and length feedback.
 2. `src/core/analyze.ts` sanitises and validates the input, then invokes pure TypeScript stages in `src/core/`.
 3. If the AI check is enabled, `src/lib/api.ts` posts the text to the same-origin `/api/analyze`. The server validates the request, checks its best-effort rate limit, selects an environment-configured provider, and validates returned candidate JSON.
 4. `src/core/merge.ts` locates exact quotes in the request and filters model candidates before the UI uses them. If AI is disabled or fails, the rules result remains available.
-5. `src/components/ResultsScreen.tsx`, `BriefPanel.tsx`, and `QuestionsPanel.tsx` present the review, editable brief/checklist, and ranked questions.
+5. `src/components/ResultsScreen.tsx`, `BriefPanel.tsx`, `QuestionsPanel.tsx`, and the Alignment Pack, Expectation Gap, Kickoff Readiness, and Scope Risks components present the review and follow-up tools.
 6. Serializers and browser helpers copy or download the user's edited content. The app does not contact a client.
 
 ## Module responsibilities
@@ -70,6 +70,7 @@ flowchart TD
 - Unsupported or malformed candidates are rejected. Candidate labels/reasons/questions are sanitised and length-capped.
 - Overlapping candidates are deduplicated against existing findings. A model cannot silently promote uncertainty over a confirmed finding; where a status conflict is accepted, the less certain status is kept.
 - Questions are rebuilt from the merged findings.
+- `mergeModelFindings` reports accepted candidates and blocked ungrounded claims so the UI can make the trust result visible.
 
 ## Technical decisions
 
