@@ -4,7 +4,7 @@
 
 BriefReady helps freelancers and small teams turn one project request from chat or email into an evidence-backed draft. It keeps the original wording visible, separates confirmed facts from unclear and missing decisions, and prepares an editable brief, questions, and a client-ready Alignment Pack.
 
-**Live app:** `LIVE_URL_HERE` (replace this with the deployed URL before submission)
+**Live app:** [https://brief-ready-flax-two.vercel.app/](https://brief-ready-flax-two.vercel.app/)
 
 ## Screenshots
 
