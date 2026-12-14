@@ -34,7 +34,7 @@ export async function handleAnalyze(options: HandlerOptions): Promise<HandlerRes
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10_000);
+  const timeout = setTimeout(() => controller.abort(), 25_000);
   try {
     const prompt = buildPrompt(parsed.data.text);
     const raw = await provider({ system: prompt.system, user: prompt.user, signal: controller.signal });

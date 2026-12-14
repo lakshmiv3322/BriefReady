@@ -27,7 +27,7 @@ export default function App() {
     const controller = new AbortController();
     aiController.current = controller;
     dispatch({ type: 'ai-running' });
-    void requestAiFindings(analysis.text, { signal: controller.signal, timeoutMs: 12000 })
+    void requestAiFindings(analysis.text, { signal: controller.signal, timeoutMs: 27_000 })
       .then((result) => {
         if (controller.signal.aborted) return;
         if (!result.candidates) {

@@ -108,7 +108,7 @@ describe('handleAnalyze', () => {
       }),
     ));
     const pending = handleAnalyze(enabledOptions('timeout'));
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(25_000);
     expect((await pending).json).toEqual({ ok: false, code: 'TIMEOUT' });
   });
 });
