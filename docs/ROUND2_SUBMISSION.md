@@ -26,7 +26,7 @@ Expose visible AI trust counts for accepted verified candidates and blocked ungr
 
 BriefReady is a single-page React 18, TypeScript, Vite, and Tailwind CSS 3 app with one Vercel serverless endpoint. The browser runs a deterministic TypeScript rules engine to extract supported details, identify vague language, mark missing decisions, and rank questions. When the AI check is enabled, the browser can send the request to `/api/analyze`; the server validates it and calls the configured Gemini, OpenAI-compatible, or Anthropic provider. The model returns candidates only. The browser verifies that quotes exist in the original text, rejects unsupported candidates, handles overlap conservatively, and rebuilds the questions.
 
-The verified build includes 127 unit tests across 26 files and six passing Playwright Chromium smoke tests. The production build and 11-file secret scan pass; the current production JavaScript bundle is approximately 313 kB (approximately 91 kB gzip), with 18.76 kB of CSS.
+The current verified build includes 140 unit tests across 26 files and six passing Playwright Chromium smoke tests. The production build and 11-file secret scan pass; the current production JavaScript bundle is approximately 316 kB (approximately 91 kB gzip), with 18.76 kB of CSS.
 
 The hardest engineering work was preserving exact quote offsets while normalising punctuation and whitespace, preventing vague language from becoming falsely Confirmed, constraining model output to evidence from the user's text, and keeping a complete baseline review when the optional provider cannot run.
 
@@ -43,15 +43,15 @@ The hardest engineering work was preserving exact quote offsets while normalisin
 - **Visual identity and stack:** No changes to the proposed React/Vite/Tailwind stack or the navy/indigo and status-colour visual direction.
 - **Not implemented from the proposal:** Automated external integrations and automatic client messaging remain out of scope. The app generates content for the user to review and send themselves.
 
-## What does not work yet
+## Limitations and intentional boundaries
 
 - Rules and question templates are English-focused. Unicode text is supported by input and quote-offset handling, but non-English analysis is not comprehensive.
-- Heuristic extraction can miss unusual phrasing or interpret context incorrectly. Findings and generated questions need human review.
-- The AI check requires internet access and valid server-side provider configuration. When configured, the provider receives request text; provider availability, output quality, and retention are outside the app's control.
+- Rule-based extraction is heuristic, so unusual phrasing can still be missed or misinterpreted; users should review findings and generated questions. Regression tests now prevent the identified portfolio case from confirming a website or gallery unless the request explicitly names the website or gallery, and keep acceptance criteria together with their evidence.
+- The AI check requires internet access and valid server-side provider configuration. A live synthetic API check on 17 December 2026 returned `UPSTREAM`, so AI was not working in that deployment at that time. The latest local code classifies common provider failures without exposing provider response bodies; that change must be deployed and retested before claiming the production AI check works. When configured, the provider receives request text; provider availability, output quality, and retention are outside the app's control.
 - The rate limiter is in-memory and per server instance, so it is best-effort rather than a global production quota.
-- Requests and user edits are not saved across page reloads. There are no accounts, database, reply import, or client integrations.
+- Requests and user edits are intentionally not saved across page reloads. There are no accounts, database, reply import, or client integrations.
 - The app does not produce a legal contract or guarantee that a brief is complete; the client and freelancer still need to agree on it.
-- Vercel deployment, private-window checks, production headers, and apex/custom domain must still be verified in the project owner's account after deployment.
+- The Vercel production deployment is available, but its AI endpoint must be retested after deploying the provider-error diagnostics. Private-window behavior, production headers, and any apex/custom domain still require owner-side verification.
 
 ## Updated project PDF outline
 
@@ -82,8 +82,8 @@ The hardest engineering work was preserving exact quote offsets while normalisin
 ### Slide 5 — Engineering and test evidence
 
 - React, Vite, TypeScript, Tailwind CSS, Vercel function.
-- 127 unit tests across 26 files; 6 passing Chromium smoke tests.
-- Production build and secret scan passed; the production JavaScript bundle is approximately 313 kB (91 kB gzip) and CSS is approximately 18.76 kB.
+- 140 unit tests across 26 files; 6 passing Chromium smoke tests.
+- Production build and secret scan passed; the production JavaScript bundle is approximately 316 kB (91 kB gzip) and CSS is approximately 18.76 kB.
 - Screenshot: test output or production deployment with sensitive information removed.
 
 ### Slide 6 — What changed and what remains

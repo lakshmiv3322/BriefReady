@@ -97,7 +97,8 @@ export function analyzeRules(rawText: string): Analysis {
     combined.some((finding) =>
       finding.status === 'confirmed' &&
       (finding.category === 'deliverable' || finding.category === 'feature'),
-    );
+    ) ||
+    combined.some((finding) => finding.status === 'unclear' && finding.category === 'project');
 
   return {
     text,

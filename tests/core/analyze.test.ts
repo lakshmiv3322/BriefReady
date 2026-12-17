@@ -137,6 +137,19 @@ describe('analyzeRules', () => {
     expect(analysis.isProjectRequest).toBe(false);
   });
 
+  it('keeps an underspecified portfolio request in the review flow without assuming a website', () => {
+    const analysis = analyzeRules('Build a portfolio for my photography work.');
+    expect(analysis.isProjectRequest).toBe(true);
+    expect(analysis.projectType).toBeNull();
+    expect(analysis.findings.some((finding) =>
+      finding.status === 'unclear' && finding.label === 'Portfolio format',
+    )).toBe(true);
+    expect(analysis.findings.some((finding) =>
+      finding.status === 'confirmed' && finding.label === 'Website',
+    )).toBe(false);
+    expect(analysis.findings.some((finding) => finding.label === 'Gallery')).toBe(false);
+  });
+
   it('is deterministic', () => {
     const text = SAMPLE_REQUESTS[0].text;
     expect(analyzeRules(text)).toEqual(analyzeRules(text));

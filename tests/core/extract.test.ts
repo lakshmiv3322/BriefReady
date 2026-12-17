@@ -18,6 +18,26 @@ describe('extractConfirmed', () => {
     expect(findings.filter((finding) => finding.category === 'feature')).toHaveLength(0);
   });
 
+  it('asks about portfolio format instead of inferring a website or gallery', () => {
+    const { projectType, findings } = extractConfirmed('Build a portfolio for my photography work.');
+    expect(projectType).toBeNull();
+    expect(findings.some((finding) =>
+      finding.status === 'unclear' &&
+      finding.label === 'Portfolio format' &&
+      finding.quote === 'portfolio',
+    )).toBe(true);
+    expect(findings.some((finding) => finding.label === 'Gallery')).toBe(false);
+  });
+
+  it('grounds the website label in the full phrase portfolio website', () => {
+    const { projectType, findings } = extractConfirmed('Build a portfolio website for my photography work.');
+    expect(projectType).toBe('website');
+    expect(findings.some((finding) =>
+      finding.label === 'Website' && finding.quote === 'portfolio website',
+    )).toBe(true);
+    expect(findings.some((finding) => finding.label === 'Gallery')).toBe(false);
+  });
+
   it('extracts detailed portfolio facts', () => {
     const { findings } = extractConfirmed(SAMPLE_REQUESTS[2].text);
     const quotes = findings.map((finding) => finding.quote).join(' ');
@@ -26,6 +46,21 @@ describe('extractConfirmed', () => {
     expect(quotes).toContain('₹40,000');
     expect(quotes).toContain('contact form');
     expect(quotes).toContain('Two rounds of revisions');
+  });
+
+  it('uses the explicit quantity as the page-count label', () => {
+    const { findings } = extractConfirmed('Build a website with 5 pages.');
+    expect(findings.some((finding) => finding.label === '5 pages' && finding.quote === '5 pages')).toBe(true);
+  });
+
+  it('keeps acceptance criteria and approver wording in one evidence quote', () => {
+    const text = 'The site is done when I approve the final version on staging.';
+    const { findings } = extractConfirmed(text);
+    expect(findings.some((finding) =>
+      finding.label === 'Definition of done' &&
+      finding.quote === 'done when I approve the final version on staging',
+    )).toBe(true);
+    expect(findings.some((finding) => finding.label === 'Approver')).toBe(false);
   });
 
   it('does not confirm negated features or question sentences', () => {

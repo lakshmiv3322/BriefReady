@@ -21,7 +21,7 @@ Latest verification:
 | -------------------------------------------- | ------------------------------------------------------------------ |
 | ESLint                                       | Pass                                                               |
 | TypeScript app and NodeNext server checks    | Pass                                                               |
-| Vitest                                       | 26 files, 127 tests passed                                         |
+| Vitest                                       | 26 files, 140 tests passed                                         |
 | Production build                             | Pass                                                               |
 | Production output secret scan                | Pass; 11 files scanned                                             |
 | Playwright Chromium                          | 6 smoke tests passed                                               |
