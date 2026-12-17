@@ -94,4 +94,24 @@ describe('model providers', () => {
     expect(getProvider({ AI_PROVIDER: 'none' })).toBeNull();
     expect(getProvider({ AI_PROVIDER: 'openai', AI_API_KEY: 'key' })).toBeNull();
   });
+
+  it.each([
+    [401, 'AI_AUTH'],
+    [403, 'AI_AUTH'],
+    [404, 'AI_MODEL'],
+    [400, 'AI_REQUEST'],
+    [429, 'AI_QUOTA'],
+    [503, 'UPSTREAM'],
+  ] as const)('classifies provider HTTP %i without reading its error body', async (status, code) => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('private provider response', { status }));
+    vi.stubGlobal('fetch', fetchMock);
+    const provider = requireProvider({
+      AI_PROVIDER: 'gemini',
+      AI_API_KEY: 'test-key',
+      AI_MODEL: 'gemini-test',
+    });
+
+    await expect(provider({ system, user, signal: new AbortController().signal }))
+      .rejects.toMatchObject({ name: 'ProviderRequestError', code });
+  });
 });

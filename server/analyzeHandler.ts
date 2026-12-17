@@ -1,5 +1,5 @@
 import { buildPrompt } from './prompt.js';
-import { getProvider } from './providers/index.js';
+import { getProvider, ProviderRequestError } from './providers/index.js';
 import { checkRateLimit } from './rateLimit.js';
 import { ModelOutputSchema, RequestSchema } from './schema.js';
 
@@ -61,10 +61,10 @@ export async function handleAnalyze(options: HandlerOptions): Promise<HandlerRes
     if (controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')) {
       return { status: 200, json: { ok: false, code: 'TIMEOUT' }, headers };
     }
-    const message = error instanceof Error ? error.message : '';
+    const code = error instanceof ProviderRequestError ? error.code : 'UPSTREAM';
     return {
       status: 200,
-      json: { ok: false, code: message === 'UPSTREAM' ? 'UPSTREAM' : 'INVALID_OUTPUT' },
+      json: { ok: false, code },
       headers,
     };
   } finally {

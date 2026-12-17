@@ -92,12 +92,18 @@ describe('handleAnalyze', () => {
     expect(JSON.stringify([invalidJson.json, invalidSchema.json])).not.toContain(requestText);
   });
 
-  it('returns UPSTREAM without exposing upstream response content', async () => {
+  it('classifies provider failures without exposing upstream response content', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(apiKey + requestText, { status: 500 })));
     const result = await handleAnalyze(enabledOptions('upstream-error'));
     expect(result.json).toEqual({ ok: false, code: 'UPSTREAM' });
     expect(JSON.stringify(result.json)).not.toContain(apiKey);
     expect(JSON.stringify(result.json)).not.toContain(requestText);
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(apiKey + requestText, { status: 401 })));
+    const denied = await handleAnalyze(enabledOptions('auth-error'));
+    expect(denied.json).toEqual({ ok: false, code: 'AI_AUTH' });
+    expect(JSON.stringify(denied.json)).not.toContain(apiKey);
+    expect(JSON.stringify(denied.json)).not.toContain(requestText);
   });
 
   it('returns TIMEOUT when the provider ignores its deadline', async () => {

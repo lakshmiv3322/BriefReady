@@ -1,6 +1,22 @@
 import type { callModel, ModelInput } from './openai.js';
 
 export type ModelCaller = callModel;
+export type ProviderErrorCode = 'AI_AUTH' | 'AI_MODEL' | 'AI_REQUEST' | 'AI_QUOTA' | 'UPSTREAM';
+
+export class ProviderRequestError extends Error {
+  constructor(readonly code: ProviderErrorCode) {
+    super(code);
+    this.name = 'ProviderRequestError';
+  }
+}
+
+function providerError(response: Response): ProviderRequestError {
+  if (response.status === 401 || response.status === 403) return new ProviderRequestError('AI_AUTH');
+  if (response.status === 404) return new ProviderRequestError('AI_MODEL');
+  if (response.status === 400) return new ProviderRequestError('AI_REQUEST');
+  if (response.status === 429) return new ProviderRequestError('AI_QUOTA');
+  return new ProviderRequestError('UPSTREAM');
+}
 
 export function getProvider(env: Record<string, string | undefined>): ModelCaller | null {
   if (!env.AI_API_KEY || !env.AI_MODEL || env.AI_PROVIDER === 'none') return null;
@@ -15,7 +31,7 @@ export function getProvider(env: Record<string, string | undefined>): ModelCalle
       }),
       signal: input.signal,
     });
-    if (!response.ok) throw new Error('UPSTREAM');
+    if (!response.ok) throw providerError(response);
     const data = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
     return data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
   });
@@ -33,7 +49,7 @@ export function getProvider(env: Record<string, string | undefined>): ModelCalle
       }),
       signal: input.signal,
     });
-    if (!response.ok) throw new Error('UPSTREAM');
+    if (!response.ok) throw providerError(response);
     const data = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
     return data.choices?.[0]?.message?.content ?? '';
   });
@@ -54,7 +70,7 @@ export function getProvider(env: Record<string, string | undefined>): ModelCalle
       }),
       signal: input.signal,
     });
-    if (!response.ok) throw new Error('UPSTREAM');
+    if (!response.ok) throw providerError(response);
     const data = await response.json() as { content?: Array<{ text?: string }> };
     return data.content?.[0]?.text ?? '';
   });

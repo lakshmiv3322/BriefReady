@@ -34,9 +34,11 @@ export default function App() {
           dispatch({
             type: 'ai-settle',
             analysis,
-            notice: result.disabled
+            notice: result.failureCode === 'DISABLED'
               ? copy.aiOff
-              : copy.aiFailed,
+              : result.failureCode
+                ? copy.aiFailure[result.failureCode]
+                : copy.aiFailed,
           });
           return;
         }

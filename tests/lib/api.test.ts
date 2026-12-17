@@ -12,7 +12,18 @@ describe('requestAiFindings', () => {
     await expect(requestAiFindings('Build a website', {
       signal: new AbortController().signal,
       timeoutMs: 100,
-    })).resolves.toEqual({ candidates: null, disabled: false });
+    })).resolves.toEqual({ candidates: null, failureCode: 'INVALID_OUTPUT' });
+  });
+
+  it('preserves safe provider failure codes for the UI', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      ok: false,
+      code: 'AI_MODEL',
+    }))));
+    await expect(requestAiFindings('Build a website', {
+      signal: new AbortController().signal,
+      timeoutMs: 100,
+    })).resolves.toEqual({ candidates: null, failureCode: 'AI_MODEL' });
   });
 
   it('returns null findings when aborted by the caller', async () => {
@@ -24,7 +35,7 @@ describe('requestAiFindings', () => {
     const controller = new AbortController();
     const pending = requestAiFindings('Build a website', { signal: controller.signal, timeoutMs: 1000 });
     controller.abort();
-    await expect(pending).resolves.toEqual({ candidates: null, disabled: false });
+    await expect(pending).resolves.toEqual({ candidates: null, failureCode: 'TIMEOUT' });
   });
 
   it('returns null findings after its timeout', async () => {
@@ -39,6 +50,6 @@ describe('requestAiFindings', () => {
       timeoutMs: 100,
     });
     await vi.advanceTimersByTimeAsync(100);
-    await expect(pending).resolves.toEqual({ candidates: null, disabled: false });
+    await expect(pending).resolves.toEqual({ candidates: null, failureCode: 'TIMEOUT' });
   });
 });
