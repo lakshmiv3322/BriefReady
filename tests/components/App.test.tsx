@@ -52,6 +52,20 @@ describe('App AI review flow', () => {
     expect(screen.getByText('Rule-based review')).toBeInTheDocument();
   });
 
+  it('explains a model JSON-schema mismatch while keeping the rule-based review available', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      ok: false,
+      code: 'AI_SCHEMA',
+    }))));
+    render(<App />);
+    await user.type(screen.getByLabelText('Client request'), 'Build a modern website');
+    await user.click(screen.getByRole('button', { name: 'Review request' }));
+
+    expect(await screen.findAllByText(copy.aiFailure.AI_SCHEMA)).toHaveLength(2);
+    expect(screen.getByText('Rule-based review')).toBeInTheDocument();
+  });
+
   it('keeps the skip notice when the aborted request settles', async () => {
     const user = userEvent.setup();
     vi.stubGlobal('fetch', vi.fn((_input: RequestInfo | URL, init?: RequestInit) =>

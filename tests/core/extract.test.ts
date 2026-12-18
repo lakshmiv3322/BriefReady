@@ -38,6 +38,29 @@ describe('extractConfirmed', () => {
     expect(findings.some((finding) => finding.label === 'Gallery')).toBe(false);
   });
 
+  it('does not infer gallery for a portfolio website project phrase', () => {
+    const { findings } = extractConfirmed('Build a 5-page portfolio website for my photography business.');
+    expect(findings.some((finding) =>
+      finding.status === 'confirmed' &&
+      finding.category === 'feature' &&
+      finding.label === 'Gallery',
+    )).toBe(false);
+  });
+
+  it.each([
+    ['Add a photo gallery', 'Photo gallery'],
+    ['We need a portfolio section', 'Portfolio section'],
+    ['Include a portfolio page', 'Portfolio page'],
+    ['Showcase of my work', 'Showcase of work'],
+  ])('confirms gallery only for explicit feature wording: %s', (text, label) => {
+    const { findings } = extractConfirmed(text);
+    expect(findings.some((finding) =>
+      finding.status === 'confirmed' &&
+      finding.category === 'feature' &&
+      finding.label === label,
+    )).toBe(true);
+  });
+
   it('extracts detailed portfolio facts', () => {
     const { findings } = extractConfirmed(SAMPLE_REQUESTS[2].text);
     const quotes = findings.map((finding) => finding.quote).join(' ');
@@ -51,6 +74,15 @@ describe('extractConfirmed', () => {
   it('uses the explicit quantity as the page-count label', () => {
     const { findings } = extractConfirmed('Build a website with 5 pages.');
     expect(findings.some((finding) => finding.label === '5 pages' && finding.quote === '5 pages')).toBe(true);
+  });
+
+  it('uses specific labels derived only from confirmed quote text', () => {
+    const text = 'Build a 5 pages website. The deadline is 15 March 2027. The budget is ₹40,000. 2 rounds of revisions are included.';
+    const { findings } = extractConfirmed(text);
+    expect(findings.some((finding) => finding.label === '5 pages')).toBe(true);
+    expect(findings.some((finding) => finding.label === 'Deadline: 15 March 2027')).toBe(true);
+    expect(findings.some((finding) => finding.label === 'Budget: ₹40,000')).toBe(true);
+    expect(findings.some((finding) => finding.label === '2 rounds of revisions')).toBe(true);
   });
 
   it('keeps acceptance criteria and approver wording in one evidence quote', () => {

@@ -4,6 +4,7 @@ import { buildQuestions } from './questions.js';
 import { locateQuote, validateFinding } from './quotes.js';
 import { sanitizeInput, validateInput } from './text.js';
 import type { Analysis, Finding } from './types.js';
+import { mergeAdjacentEvidence } from './mergeEvidence.js';
 import { findVagueTerms } from './vague.js';
 import { findScopeRisks } from './scopeRisks.js';
 import type { Question } from './types.js';
@@ -29,7 +30,6 @@ function ensureUniqueAndValid(text: string, findings: Finding[]): Finding[] {
       if (located) {
         candidate = { ...finding, start: located.start, end: located.end };
       }
-
     }
     if (validateFinding(text, candidate) !== null) continue;
     seen.add(candidate.id);
@@ -60,7 +60,8 @@ export function analyzeRules(rawText: string): Analysis {
     evaluateDecisions(text, extracted.projectType, extracted.findings, vague),
   );
 
-  const combined = ensureUniqueAndValid(text, [...extracted.findings, ...vague, ...missing]);
+  const mergedEvidence = mergeAdjacentEvidence(text, [...extracted.findings, ...vague, ...missing]);
+  const combined = ensureUniqueAndValid(text, mergedEvidence);
   const questions: Analysis['questions'] = runStage([], () => buildQuestions(combined));
   const scopeRisks = runStage([], () => findScopeRisks(text));
   const scopeQuestions: Question[] = scopeRisks.map((risk) => ({

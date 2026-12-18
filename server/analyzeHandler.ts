@@ -16,6 +16,34 @@ export interface HandlerResult {
   headers: Record<string, string>;
 }
 
+function extractJsonObject(raw: string): string | null {
+  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)\s*```/iu);
+  const text = (fenced?.[1] ?? raw).trim();
+  const objectStart = text.indexOf('{');
+  if (objectStart < 0) return null;
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let index = objectStart; index < text.length; index += 1) {
+    const character = text[index];
+    if (character === undefined) continue;
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (character === '\\') escaped = true;
+      else if (character === '"') inString = false;
+      continue;
+    }
+    if (character === '"') inString = true;
+    else if (character === '{') depth += 1;
+    else if (character === '}') {
+      depth -= 1;
+      if (depth === 0) return text.slice(objectStart, index + 1);
+    }
+  }
+  return null;
+}
+
 export async function handleAnalyze(options: HandlerOptions): Promise<HandlerResult> {
   const headers = { 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
   if (options.method.toUpperCase() !== 'POST') {
@@ -41,16 +69,19 @@ export async function handleAnalyze(options: HandlerOptions): Promise<HandlerRes
     if (controller.signal.aborted) {
       return { status: 200, json: { ok: false, code: 'TIMEOUT' }, headers };
     }
-    const cleaned = raw.trim().replace(/^```(?:json)?\s*/iu, '').replace(/\s*```$/u, '');
+    const cleaned = extractJsonObject(raw);
+    if (cleaned === null) {
+      return { status: 200, json: { ok: false, code: 'AI_JSON' }, headers };
+    }
     let decoded: unknown;
     try {
       decoded = JSON.parse(cleaned);
     } catch {
-      return { status: 200, json: { ok: false, code: 'INVALID_OUTPUT' }, headers };
+      return { status: 200, json: { ok: false, code: 'AI_JSON' }, headers };
     }
     const output = ModelOutputSchema.safeParse(decoded);
     if (!output.success) {
-      return { status: 200, json: { ok: false, code: 'INVALID_OUTPUT' }, headers };
+      return { status: 200, json: { ok: false, code: 'AI_SCHEMA' }, headers };
     }
     return {
       status: 200,

@@ -51,6 +51,13 @@ const featurePatterns: Array<{ pattern: RegExp; label: string; decision: Decisio
   { pattern: /\binventory\b/iu, label: 'Inventory', decision: 'core_features' },
 ];
 
+const explicitGalleryPatterns: Array<{ pattern: RegExp; label: string }> = [
+  { pattern: /\b(?:photo\s+gallery|image\s+gallery)\b/iu, label: 'Photo gallery' },
+  { pattern: /\bportfolio\s+section\b/iu, label: 'Portfolio section' },
+  { pattern: /\bportfolio\s+page\b/iu, label: 'Portfolio page' },
+  { pattern: /\bshowcase\s+of\s+(?:my|our|the)\s+work\b/iu, label: 'Showcase of work' },
+];
+
 function isNegated(text: string, index: number): boolean {
   const before = text.slice(Math.max(0, index - 24), index).toLowerCase();
   return /\b(?:no|not|without)\b\s*$/.test(before) ||
@@ -138,6 +145,8 @@ export function extractConfirmed(text: string): { projectType: ProjectType | nul
     }
 
     const phrase = text.slice(quoteStart, quoteEnd).trim();
+    const hasDeliverableNoun = /\b(?:website|landing\s+page|app|store|shop|dashboard|video|article|content|copywriting|script|blog\s+post|brand\s+identity|logo|branding|poster|flyer|banner|social\s+media\s+graphics|presentation|slide\s+deck|e-?commerce|marketplace|platform|portal|saas)\b/iu.test(phrase);
+    if (!hasDeliverableNoun) continue;
     const found = createFinding(
       text,
       quoteStart,
@@ -221,6 +230,46 @@ export function extractConfirmed(text: string): { projectType: ProjectType | nul
     }
   }
 
+  for (const gallery of explicitGalleryPatterns) {
+    const match = gallery.pattern.exec(text);
+    if (!match?.index && match?.index !== 0) continue;
+    if (isQuestionSentence(text, match.index) || isNegated(text, match.index)) continue;
+    const start = match.index;
+    const quote = match[0];
+    const found = createFinding(
+      text,
+      start,
+      start + quote.length,
+      gallery.label,
+      'feature',
+      'core_features',
+      'The request explicitly asks for this gallery or showcase feature.',
+      `rule-confirmed-gallery-${start}`,
+    );
+    if (found) findings.push(found);
+  }
+
+  const portfolioSectionMatch = /\b(?:add|include|build|create|need|want|feature)\b[^.!?\n]{0,30}\bportfolio\s+(?:section|page)\b/iu.exec(text);
+  if (portfolioSectionMatch?.index !== undefined) {
+    const quoteMatch = /\bportfolio\s+(?:section|page)\b/iu.exec(portfolioSectionMatch[0]);
+    if (quoteMatch?.index !== undefined) {
+      const start = portfolioSectionMatch.index + quoteMatch.index;
+      const quote = quoteMatch[0];
+      const label = /^portfolio\s+page$/iu.test(quote) ? 'Portfolio page' : 'Portfolio section';
+      const found = createFinding(
+        text,
+        start,
+        start + quote.length,
+        label,
+        'feature',
+        'core_features',
+        'The request explicitly asks for a portfolio feature.',
+        `rule-confirmed-gallery-${start}`,
+      );
+      if (found) findings.push(found);
+    }
+  }
+
   const quantityPatterns: Array<{ pattern: RegExp; label: string; category: Category; decision: DecisionId }> = [
     { pattern: /\b(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)[-\s]+(?:pages?|screens?)\b/iu, label: '', category: 'scope', decision: 'scope_pages' },
     { pattern: /\b(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\s+rounds?\s+of\s+revisions?\b/iu, label: 'Revision rounds', category: 'constraint', decision: 'revisions' },
@@ -230,7 +279,11 @@ export function extractConfirmed(text: string): { projectType: ProjectType | nul
     const matchIndex = text.search(quantity.pattern);
     if (matchIndex < 0) continue;
     const quote = text.slice(matchIndex).match(quantity.pattern)?.[0] ?? '';
-    const label = quantity.decision === 'scope_pages' ? quote : quantity.label;
+    const label = quantity.decision === 'scope_pages'
+      ? quote
+      : quantity.decision === 'revisions'
+        ? quote
+        : quantity.label;
     const found = createFinding(text, matchIndex, matchIndex + quote.length, label, quantity.category, quantity.decision,
       'The request gives an explicit quantity.', `rule-confirmed-${quantity.decision}-${matchIndex}`);
     if (found) findings.push(found);
@@ -265,7 +318,7 @@ export function extractConfirmed(text: string): { projectType: ProjectType | nul
         Number(numericParts[1]) <= 12 && Number(numericParts[2]) <= 12;
       if (!ambiguousNumeric) {
         const start = text.indexOf(date, deadlineMatch.index);
-        const found = createFinding(text, start, start + date.length, 'Deadline', 'date', 'deadline',
+        const found = createFinding(text, start, start + date.length, `Deadline: ${date}`, 'date', 'deadline',
           'The request gives an explicit deadline date.', `rule-confirmed-deadline-${start}`);
         if (found) findings.push(found);
       }
@@ -287,20 +340,20 @@ export function extractConfirmed(text: string): { projectType: ProjectType | nul
   if (budgetMatch?.index !== undefined) {
     const quote = budgetMatch[1] ?? budgetMatch[2] ?? '';
     const start = budgetMatch.index + budgetMatch[0].indexOf(quote);
-    const found = createFinding(text, start, start + quote.length, 'Budget',
+    const found = createFinding(text, start, start + quote.length, `Budget: ${quote}`,
       'budget', 'budget', 'The request states an explicit amount.', `rule-confirmed-budget-${start}`);
     if (found) findings.push(found);
   }
 
   const responsibilityPhrases = [
-    /\bI(?:'|’)ll\s+(?:send|provide|supply|share)\b[^.!?\n]{0,100}/iu,
-    /\bI\s+will\s+(?:send|provide|supply|share|write)\b[^.!?\n]{0,100}/iu,
-    /\bwe(?:'|’)ll\s+(?:send|provide|supply|share)\b[^.!?\n]{0,100}/iu,
-    /\bwe\s+will\s+(?:send|provide|supply|share)\b[^.!?\n]{0,100}/iu,
-    /\bclient\s+provides?\b[^.!?\n]{0,100}/iu,
-    /\bcontent\s+will\s+be\s+provided\s+by\s+(?:us|me|the\s+client)\b[^.!?\n]{0,100}/iu,
-    /\b(?:our|my)\s+(?:designer|team|writer|photographer|developer)\s+will\s+(?:send|provide|supply|share|write)\b[^.!?\n]{0,100}/iu,
-    /\b(?:you\s+(?:(?:will|should)\s+)?|builder\s+)(?:write|create|provide)\b[^.!?\n]{0,100}/iu,
+    /\bI(?:'|’)ll\s+(?:send|provide|supply|share)\b[^.!?\n;]{0,100}/iu,
+    /\bI\s+will\s+(?:send|provide|supply|share|write)\b[^.!?\n;]{0,100}/iu,
+    /\bwe(?:'|’)ll\s+(?:send|provide|supply|share)\b[^.!?\n;]{0,100}/iu,
+    /\bwe\s+will\s+(?:send|provide|supply|share)\b[^.!?\n;]{0,100}/iu,
+    /\bclient\s+provides?\b[^.!?\n;]{0,100}/iu,
+    /\bcontent\s+will\s+be\s+provided\s+by\s+(?:us|me|the\s+client)\b[^.!?\n;]{0,100}/iu,
+    /\b(?:our|my)\s+(?:designer|team|writer|photographer|developer)\s+will\s+(?:send|provide|supply|share|write)\b[^.!?\n;]{0,100}/iu,
+    /\b(?:you\s+(?:(?:will|should)\s+)?|builder\s+)(?:write|create|provide)\b[^.!?\n;]{0,100}/iu,
   ];
   for (const responsibility of responsibilityPhrases) {
     const match = text.match(responsibility);

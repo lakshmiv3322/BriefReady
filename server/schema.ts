@@ -19,11 +19,11 @@ const decisions = z.enum([
 export const ModelFindingSchema = z.object({
   status: statuses,
   category: categories,
-  decision: decisions,
+  decision: decisions.optional().default(null),
   label: z.string().min(1).max(60),
-  quote: z.string().max(160).nullable(),
+  quote: z.string().max(160).nullable().optional().default(null),
   reason: z.string().min(1).max(160),
-  question: z.string().max(140).nullable(),
+  question: z.string().max(140).nullable().optional().default(null),
 });
 
 export const ModelOutputSchema = z.object({

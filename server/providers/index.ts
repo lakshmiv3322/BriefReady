@@ -1,7 +1,7 @@
 import type { callModel, ModelInput } from './openai.js';
 
 export type ModelCaller = callModel;
-export type ProviderErrorCode = 'AI_AUTH' | 'AI_MODEL' | 'AI_REQUEST' | 'AI_QUOTA' | 'UPSTREAM';
+export type ProviderErrorCode = 'AI_AUTH' | 'AI_MODEL' | 'AI_REQUEST' | 'AI_QUOTA' | 'AI_TRUNCATED' | 'UPSTREAM';
 
 export class ProviderRequestError extends Error {
   constructor(readonly code: ProviderErrorCode) {
@@ -27,13 +27,21 @@ export function getProvider(env: Record<string, string | undefined>): ModelCalle
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: input.system }] },
         contents: [{ parts: [{ text: input.user }] }],
-        generationConfig: { temperature: 0, maxOutputTokens: 1500, responseMimeType: 'application/json' },
+        generationConfig: { temperature: 0, maxOutputTokens: 4096, responseMimeType: 'application/json' },
       }),
       signal: input.signal,
     });
     if (!response.ok) throw providerError(response);
-    const data = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
-    return data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+    const data = await response.json() as {
+      candidates?: Array<{
+        content?: { parts?: Array<{ text?: string }> };
+        finishReason?: string;
+      }>;
+    };
+    if (data.candidates?.[0]?.finishReason === 'MAX_TOKENS') {
+      throw new ProviderRequestError('AI_TRUNCATED');
+    }
+    return data.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('') ?? '';
   });
   if (env.AI_PROVIDER === 'openai') return (async (input: ModelInput) => {
     const base = (env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');

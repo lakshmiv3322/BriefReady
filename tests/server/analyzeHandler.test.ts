@@ -70,24 +70,47 @@ describe('handleAnalyze', () => {
     expect(response?.json).toEqual({ ok: false, code: 'RATE_LIMITED' });
   });
 
-  it('accepts fenced JSON and strips extra keys from model output', async () => {
+  it('extracts JSON from fences or surrounding prose and strips extra keys', async () => {
     const payload = JSON.stringify({ findings: [{ ...candidate, unexpected: 'stripped' }], other: 'stripped' });
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(openAiResponse(`\`\`\`json\n${payload}\n\`\`\``)));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(openAiResponse(`Here is the result:\n\`\`\`json\n${payload}\n\`\`\`\nDone.`)));
     const result = await handleAnalyze(enabledOptions('fenced-json'));
     expect(result.status).toBe(200);
     expect(result.json).toEqual({ ok: true, provider: 'openai', findings: [candidate] });
   });
 
-  it('returns INVALID_OUTPUT for invalid JSON and schema violations without leaking secrets', async () => {
+  it('accepts omitted nullable fields and braces inside quoted strings', async () => {
+    const candidateWithOmittedNulls = {
+      status: 'confirmed',
+      category: 'project',
+      label: 'Website',
+      quote: 'website',
+      reason: 'The request includes {a website}.',
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(openAiResponse(
+      `Gemini response: ${JSON.stringify({ findings: [candidateWithOmittedNulls] })}`,
+    )));
+    const result = await handleAnalyze(enabledOptions('omitted-null-fields'));
+    expect(result.json).toEqual({
+      ok: true,
+      provider: 'openai',
+      findings: [{
+        ...candidateWithOmittedNulls,
+        decision: null,
+        question: null,
+      }],
+    });
+  });
+
+  it('distinguishes malformed JSON from schema violations without leaking secrets', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(openAiResponse('not JSON')));
     const invalidJson = await handleAnalyze(enabledOptions('invalid-json'));
-    expect(invalidJson.json).toEqual({ ok: false, code: 'INVALID_OUTPUT' });
+    expect(invalidJson.json).toEqual({ ok: false, code: 'AI_JSON' });
 
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(openAiResponse(JSON.stringify({
       findings: [{ ...candidate, status: 'invented' }],
     }))));
     const invalidSchema = await handleAnalyze(enabledOptions('invalid-schema'));
-    expect(invalidSchema.json).toEqual({ ok: false, code: 'INVALID_OUTPUT' });
+    expect(invalidSchema.json).toEqual({ ok: false, code: 'AI_SCHEMA' });
     expect(JSON.stringify([invalidJson.json, invalidSchema.json])).not.toContain(apiKey);
     expect(JSON.stringify([invalidJson.json, invalidSchema.json])).not.toContain(requestText);
   });

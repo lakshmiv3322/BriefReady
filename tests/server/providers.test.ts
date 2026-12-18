@@ -17,7 +17,7 @@ afterEach(() => {
 describe('model providers', () => {
   it('uses the Gemini generateContent endpoint and JSON response mode', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
-      candidates: [{ content: { parts: [{ text: '{"findings":[]}' }] } }],
+      candidates: [{ content: { parts: [{ text: '{"findings":[]}' }] }, finishReason: 'STOP' }],
     })));
     vi.stubGlobal('fetch', fetchMock);
     const provider = requireProvider({
@@ -39,6 +39,20 @@ describe('model providers', () => {
     const body = JSON.parse(String(request?.body)) as Record<string, unknown>;
     expect(body).toHaveProperty('systemInstruction');
     expect(body).toHaveProperty('contents');
+    expect(JSON.stringify(body)).toContain('"maxOutputTokens":4096');
+  });
+
+  it('reports Gemini output truncated at the token limit', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      candidates: [{ content: { parts: [{ text: '{"findings":' }] }, finishReason: 'MAX_TOKENS' }],
+    }))));
+    const provider = requireProvider({
+      AI_PROVIDER: 'gemini',
+      AI_API_KEY: 'test-key',
+      AI_MODEL: 'gemini-test',
+    });
+    await expect(provider({ system, user, signal: new AbortController().signal }))
+      .rejects.toMatchObject({ name: 'ProviderRequestError', code: 'AI_TRUNCATED' });
   });
 
   it('uses the configurable OpenAI-compatible endpoint and auth header', async () => {

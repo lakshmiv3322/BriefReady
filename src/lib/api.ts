@@ -22,6 +22,9 @@ const responseSchema = z.discriminatedUnion('ok', [
       'AI_MODEL',
       'AI_REQUEST',
       'AI_QUOTA',
+      'AI_TRUNCATED',
+      'AI_JSON',
+      'AI_SCHEMA',
       'UPSTREAM',
       'TIMEOUT',
       'INVALID_OUTPUT',
@@ -36,6 +39,9 @@ type AiFailureCode =
   | 'AI_MODEL'
   | 'AI_REQUEST'
   | 'AI_QUOTA'
+  | 'AI_TRUNCATED'
+  | 'AI_JSON'
+  | 'AI_SCHEMA'
   | 'UPSTREAM'
   | 'TIMEOUT'
   | 'INVALID_OUTPUT';

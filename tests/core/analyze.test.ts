@@ -150,6 +150,19 @@ describe('analyzeRules', () => {
     expect(analysis.findings.some((finding) => finding.label === 'Gallery')).toBe(false);
   });
 
+  it('keeps adjacent responsibility findings separate when owners differ', () => {
+    const analysis = analyzeRules(
+      'I will provide all photos and the About text; you write the Services copy.',
+    );
+    const responsibilities = analysis.findings.filter((finding) =>
+      finding.status === 'confirmed' &&
+      finding.decision === 'content_owner',
+    );
+    expect(responsibilities).toHaveLength(2);
+    expect(responsibilities[0]?.quote).toContain('I will provide');
+    expect(responsibilities[1]?.quote).toContain('you write');
+  });
+
   it('is deterministic', () => {
     const text = SAMPLE_REQUESTS[0].text;
     expect(analyzeRules(text)).toEqual(analyzeRules(text));
@@ -159,6 +172,25 @@ describe('analyzeRules', () => {
     const analysis = analyzeRules(SAMPLE_REQUESTS[4].text);
     expect(analysis.findings.some((finding) => finding.status === 'confirmed' && finding.quote?.includes('website'))).toBe(true);
     expect(analysis.findings.some((finding) => finding.label.toLowerCase().includes('confirmed'))).toBe(false);
+  });
+
+  it('audits every built-in sample for exact confirmed evidence and project nouns', () => {
+    for (const sample of SAMPLE_REQUESTS) {
+      const analysis = analyzeRules(sample.text);
+      for (const finding of analysis.findings.filter((item) => item.status === 'confirmed')) {
+        expect(validateFinding(analysis.text, finding)).toBeNull();
+        if (finding.category === 'project') {
+          expect(finding.quote?.toLowerCase()).toMatch(
+            /website|landing page|app|store|shop|dashboard|video|article|content|copywriting|script|blog post|brand identity|logo|branding|poster|flyer|banner|social media graphics|presentation|slide deck|e-?commerce|marketplace|platform|portal|saas/u,
+          );
+        }
+      }
+    }
+
+    const detailed = analyzeRules(SAMPLE_REQUESTS[2].text);
+    expect(detailed.findings.some((finding) =>
+      finding.status === 'confirmed' && finding.category === 'feature' && finding.label === 'Gallery',
+    )).toBe(false);
   });
 
   it('rejects invalid input', () => {
