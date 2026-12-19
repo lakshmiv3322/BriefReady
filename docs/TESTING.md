@@ -21,10 +21,10 @@ Latest verification:
 | -------------------------------------------- | ------------------------------------------------------------------ |
 | ESLint                                       | Pass                                                               |
 | TypeScript app and NodeNext server checks    | Pass                                                               |
-| Vitest                                       | 26 files, 140 tests passed                                         |
+| Vitest                                       | 32 files, 179 tests passed                                         |
 | Production build                             | Pass                                                               |
 | Production output secret scan                | Pass; 11 files scanned                                             |
-| Playwright Chromium                          | 6 smoke tests passed                                               |
+| Playwright Chromium                          | 7 smoke tests passed                                               |
 | Built app under the configured CSP           | Pass; review flow, local font loading, and browser console checked |
 | Vite preview `/api/analyze` with AI disabled | HTTP 200, `DISABLED` JSON response                                 |
 

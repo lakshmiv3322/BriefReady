@@ -6,6 +6,15 @@ BriefReady helps freelancers and small teams turn one project request from chat 
 
 **Live app:** [https://brief-ready-flax-two.vercel.app/](https://brief-ready-flax-two.vercel.app/)
 
+## Judge's quick path
+
+In about 3 minutes:
+
+1. Click **Try bakery example** and review the generated findings.
+2. Open **Why this playbook?** and change the project type if useful.
+3. Open **Client reply**, click **Use sample reply**, review proposals and apply accepted changes.
+4. Enable **Evidence mode** and open **How accurate is this?**.
+
 ## Screenshots
 
 ### Landing hero
@@ -43,13 +52,21 @@ BriefReady helps freelancers and small teams turn one project request from chat 
 - Preview possible Expectation Gap readings directly from an unclear phrase or finding, and show a kickoff verdict with shortcuts to gaps and scope risks.
 - Copy the complete Alignment Pack with one **Copy everything** action.
 - Use the rules engine without a configured model provider.
+- Detect project-type playbooks and let the user override the type with a visible trigger explanation.
+- Paste a client reply, review proposed resolutions/conflicts/new details and apply only accepted changes.
+- Track reply evidence in source-aware findings and brief lines; undo a last accepted reply in memory.
+- Toggle Evidence mode and open measured, held-out evaluation results in the app.
+- Dismiss or edit finding labels/questions, restore dismissed findings and keep exact quotes immutable.
+- Use the guided Review → Questions → Client reply → Brief & handoff flow.
 
 ## Run locally
 
 Requires Node.js 20 or newer.
 
 ```sh
-npm install
+git clone https://github.com/lakshmiv3322/BriefReady.git
+cd BriefReady
+npm ci
 npm run dev
 ```
 
@@ -113,6 +130,8 @@ For details, see [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
 ## AI and tool disclosure
 
 - **Development:** GitHub Copilot was used as an AI coding assistant.
+- **Organisers' optional credits:** the optional AI-tool credits were not used.
+- **Accounts:** no login or demo account is required.
 - **Runtime AI:** the app can call a user-configured Gemini, OpenAI-compatible, or Anthropic model through the server-side API. No model is bundled with the app; the operator supplies provider, model, and credentials. The model provider may process the request text when AI mode is configured and enabled.
 - **Runtime and build dependencies:** the direct dependencies and their declared package licences are listed below. Development tools are included because they are declared direct dependencies in `package.json`. SPDX identifiers are taken from the installed package metadata; consult each package for full terms. This list covers direct dependencies, not every transitive package.
 
@@ -159,8 +178,9 @@ For details, see [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
 
 Latest verification:
 
-- `npm run check`: passed; 26 unit-test files and 127 tests passed, TypeScript and ESLint passed, production build completed, and 11 output files passed the secret scan.
-- `npm run test:e2e`: passed; 6 Chromium smoke tests, including the landing example, prompt-injection quick test, scope-risk and kickoff shortcuts, reduced-motion behavior, editing/copy actions, and a 320 px viewport check.
+- `npm run check`: passed; 32 unit-test files and 179 tests passed, TypeScript and ESLint passed, production build completed, and 11 output files passed the secret scan.
+- `npm run test:e2e`: passed; 7 Chromium smoke tests, including the landing example, prompt-injection quick test, hostile text/AI fallback, scope-risk and kickoff shortcuts, reduced-motion behavior, editing/copy actions, and responsive/keyboard checks.
+- `npm run eval`: passed; 30 development cases and 12 held-out synthetic cases. Held-out quote validity 100%, false-confirm rate 23.1%, unsupported brief lines 0.
 - Production preview API: returned HTTP 200 with `{"ok":false,"code":"DISABLED"}` when AI was unconfigured.
 - Browser smoke under the configured Content Security Policy: app and local fonts loaded, review completed, with no browser console or page errors.
 
@@ -174,6 +194,8 @@ The ErrorBoundary unit test intentionally triggers and captures a simulated Reac
 - The rate limiter is best-effort, in-memory, and per server instance; it is not a distributed quota.
 - Edits and pasted requests are in memory for the current page session only. There are no accounts, database, integrations, or automatic client messages.
 - This is a draft brief, not a contract, estimate, or substitute for client approval.
+- Reply manual sentence linking and manual text-selection/add-finding are stretch items, not shipped features.
+- Brief/editor edits are not yet re-applied automatically after every reply or playbook recomputation.
 
 ## Licence
 

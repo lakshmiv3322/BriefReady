@@ -30,6 +30,8 @@ flowchart TD
 4. `src/core/merge.ts` locates exact quotes in the request and filters model candidates before the UI uses them. If AI is disabled or fails, the rules result remains available.
 5. `src/components/ResultsScreen.tsx`, `BriefPanel.tsx`, `QuestionsPanel.tsx`, and the Alignment Pack, Expectation Gap, Kickoff Readiness, and Scope Risks components present the review and follow-up tools.
 6. Serializers and browser helpers copy or download the user's edited content. The app does not contact a client.
+7. Source documents and finding lifecycle state track request/reply evidence. Accepted reply proposals may resolve or supersede findings without losing history.
+8. Playbooks add project-domain missing decisions and questions, while manual overrides recompute them without creating unquoted facts.
 
 ## Module responsibilities
 
@@ -39,6 +41,7 @@ flowchart TD
 | `src/core/vague.ts`, `extract.ts`, `decisions.ts`, `questions.ts`, `analyze.ts` | Rule-driven findings, missing decisions, question ranking, stable analysis output              |
 | `src/core/merge.ts`                                                             | Client-side validation and conservative merge of optional model candidates                     |
 | `src/core/brief.ts`, `serialize.ts`                                             | Confirmed-only initial brief/checklist and export formats                                      |
+| `src/core/playbooks/`, `reply.ts`, `values.ts`, `briefDiff.ts`, `evidence.ts` | Project playbooks, reply proposals, value normalizers, brief diffs and evidence auditing |
 | `src/hooks/`                                                                    | Reducer state for the input flow and editable brief                                            |
 | `src/components/`                                                               | Accessible React input, review, brief, question, and app-shell UI                              |
 | `src/lib/`                                                                      | Same-origin API request, clipboard, and download helpers                                       |
