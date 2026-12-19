@@ -4,6 +4,19 @@ import { validateFinding } from '../../src/core/quotes.js';
 import { SAMPLE_REQUESTS } from '../fixtures/samples.js';
 
 describe('extractConfirmed', () => {
+  it('ranks a website deliverable ahead of incidental content wording', () => {
+    const { projectType } = extractConfirmed('Build a website once I send the content');
+    expect(projectType).toBe('website');
+  });
+  it('extracts company site and large item quantities', () => {
+    const { projectType, findings } = extractConfirmed('Build a company site for 250 handmade items.');
+    expect(projectType).toBe('website');
+    expect(findings.some((finding) => finding.quote === '250 handmade items')).toBe(true);
+  });
+  it('does not confirm cards without payment context', () => {
+    const { findings } = extractConfirmed('Print business cards and greeting cards. Also use a loyalty card.');
+    expect(findings.some((finding) => finding.decision === 'payments')).toBe(false);
+  });
   it('extracts the required bakery evidence', () => {
     const { projectType, findings } = extractConfirmed(SAMPLE_REQUESTS[0].text);
     expect(projectType).toBe('website');

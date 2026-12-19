@@ -148,7 +148,6 @@ export function generateBrief(a: Analysis): Brief {
 
   const contentAssets = findings.filter(
     (finding) =>
-      finding.category === 'responsibility' ||
       finding.decision === 'brand_assets' ||
       finding.decision === 'content_owner',
   );
@@ -189,7 +188,10 @@ export function generateBrief(a: Analysis): Brief {
   );
 
   const responsibilities = findings.filter(
-    (finding) => finding.category === 'responsibility',
+    (finding) =>
+      finding.category === 'responsibility' &&
+      finding.decision !== 'brand_assets' &&
+      finding.decision !== 'content_owner',
   );
   addSection(
     sections,

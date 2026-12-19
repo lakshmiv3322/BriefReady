@@ -17,7 +17,8 @@ export type AppAction =
   | { type: 'start-over' }
   | { type: 'error'; message: string }
   | { type: 'ai-running' }
-  | { type: 'ai-settle'; analysis: Analysis; notice: string };
+  | { type: 'ai-settle'; analysis: Analysis; notice: string }
+  | { type: 'open-session'; text: string; analysis: Analysis };
 
 export const initialAppState: AppState = {
   screen: 'input',
@@ -46,5 +47,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, aiState: 'running', aiNotice: null };
     case 'ai-settle':
       return { ...state, aiState: 'done', analysis: action.analysis, aiNotice: action.notice };
+    case 'open-session':
+      return { ...state, screen: 'results', text: action.text, analysis: action.analysis, aiState: 'done', aiNotice: null, error: null };
   }
 }

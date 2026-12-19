@@ -23,6 +23,16 @@ function finding(overrides: Partial<Finding>): Finding {
 }
 
 describe('R3-1 evidence precision', () => {
+  it('guards owner changes in both directions', () => {
+    const text = 'You write the copy; I will provide the photos.';
+    const left = text.indexOf('You write');
+    const right = text.indexOf('I will');
+    const findings = [
+      finding({ id:'builder', category:'responsibility', quote:'You write the copy', start:left, end:left+'You write the copy'.length }),
+      finding({ id:'client', category:'responsibility', quote:'I will provide the photos', start:right, end:right+'I will provide the photos'.length }),
+    ];
+    expect(mergeAdjacentEvidence(text, findings)).toHaveLength(2);
+  });
   it('merges nearby spans in one contiguous definition-of-done quote', () => {
     const text = 'The site is done when I approve the final version on staging.';
     const start = text.indexOf('done when');

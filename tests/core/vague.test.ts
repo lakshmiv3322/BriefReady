@@ -7,6 +7,15 @@ import { findScopeRisks } from '../../src/core/scopeRisks.js';
 const bakery = 'Hi! We need a modern website for our bakery with online ordering. Keep it simple and clean. We need it ASAP, before festival season. I\'ll send the logo and photos later. Budget is flexible.';
 
 describe('findVagueTerms', () => {
+  it('does not flag process phrases as unclear deadlines', () => {
+    const text = 'Before kickoff, before we start, before launch, before starting and before you begin.';
+    const findings = findVagueTerms(text);
+    expect(findings.some((finding) => finding.decision === 'deadline')).toBe(false);
+  });
+  it('keeps event phrases as unclear deadlines', () => {
+    const findings = findVagueTerms('Before Diwali, before festival season and before the wedding.');
+    expect(findings.filter((finding) => finding.decision === 'deadline').length).toBeGreaterThanOrEqual(2);
+  });
   it('flags the required bakery terms exactly', () => {
     const findings = findVagueTerms(bakery);
     const quotes = findings.map((finding) => finding.quote);

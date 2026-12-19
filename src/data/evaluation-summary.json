@@ -1,41 +1,41 @@
 {
   "generatedAt": "2026-12-19",
-  "falseConfirmThreshold": 0.24,
+  "falseConfirmThreshold": 0.12,
   "methodology": {
     "quoteValidity": "Exact substring and offsets checked against the source text.",
     "statusMatch": "Status equal; missing matches equal decision; quoted findings overlap at least 50% of the shorter span.",
     "falseConfirmRate": "Confirmed predictions without a matching gold Confirmed finding divided by predicted Confirmed findings.",
-    "replyResolution": "Reply proposals match gold status, decision and exact quoted text; unmatched predictions count as incorrect."
+    "replyResolution": "Reply proposals match gold status, decision and exact quoted text; empty and duplicate unit-only replies are excluded."
   },
   "dev": {
-    "caseCount": 30,
+    "caseCount": 50,
     "quoteValidity": 1,
-    "falseConfirmRate": 0.349,
+    "falseConfirmRate": 0.25,
     "unsupportedBriefLines": 0,
     "notARequestAccuracy": 1,
     "confirmed": {
-      "precision": 0.627906976744186,
-      "recall": 0.5094339622641509,
-      "f1": 0.5625,
-      "predicted": 43,
-      "gold": 53,
-      "matched": 27
+      "precision": 0.703,
+      "recall": 0.495,
+      "f1": 0.581,
+      "predicted": 64,
+      "gold": 91,
+      "matched": 45
     },
     "unclear": {
-      "precision": 0.8181818181818182,
-      "recall": 0.75,
-      "f1": 0.7826086956521738,
-      "predicted": 11,
-      "gold": 12,
-      "matched": 9
+      "precision": 0.769,
+      "recall": 0.714,
+      "f1": 0.741,
+      "predicted": 13,
+      "gold": 14,
+      "matched": 10
     },
     "missing": {
-      "precision": 0.008064516129032258,
-      "recall": 0.3333333333333333,
-      "f1": 0.015748031496062992,
-      "predicted": 248,
-      "gold": 6,
-      "matched": 2
+      "precision": 0.008,
+      "recall": 0.375,
+      "f1": 0.015,
+      "predicted": 395,
+      "gold": 8,
+      "matched": 3
     }
   },
   "heldoutFirstRun": {
@@ -70,78 +70,78 @@
     }
   },
   "heldoutFinal": {
-    "caseCount": 12,
+    "caseCount": 24,
     "quoteValidity": 1,
-    "falseConfirmRate": 0.231,
+    "falseConfirmRate": 0,
     "unsupportedBriefLines": 0,
     "notARequestAccuracy": 1,
     "confirmed": {
-      "precision": 0.7692307692307693,
-      "recall": 0.4166666666666667,
-      "f1": 0.5405405405405406,
-      "predicted": 13,
-      "gold": 24,
-      "matched": 10
+      "precision": 0.968,
+      "recall": 0.556,
+      "f1": 0.706,
+      "predicted": 31,
+      "gold": 54,
+      "matched": 30
     },
     "unclear": {
-      "precision": 0.6,
-      "recall": 0.6,
-      "f1": 0.6,
-      "predicted": 5,
-      "gold": 5,
-      "matched": 3
+      "precision": 0.625,
+      "recall": 0.714,
+      "f1": 0.667,
+      "predicted": 8,
+      "gold": 7,
+      "matched": 5
     },
     "missing": {
-      "precision": 0,
-      "recall": 1,
-      "f1": 0,
-      "predicted": 96,
-      "gold": 0,
-      "matched": 0
+      "precision": 0.02,
+      "recall": 0.364,
+      "f1": 0.038,
+      "predicted": 199,
+      "gold": 11,
+      "matched": 4
     }
   },
   "heldoutFixedCases": [],
+  "heldoutPlaybook": {
+    "caseCount": 24,
+    "quoteValidity": 1,
+    "falseConfirmRate": 0,
+    "unsupportedBriefLines": 0,
+    "notARequestAccuracy": 1,
+    "confirmed": {
+      "precision": 0.968,
+      "recall": 0.556,
+      "f1": 0.706,
+      "predicted": 31,
+      "gold": 54,
+      "matched": 30
+    },
+    "unclear": {
+      "precision": 0.625,
+      "recall": 0.714,
+      "f1": 0.667,
+      "predicted": 8,
+      "gold": 7,
+      "matched": 5
+    },
+    "missing": {
+      "precision": 0.02,
+      "recall": 0.364,
+      "f1": 0.038,
+      "predicted": 199,
+      "gold": 11,
+      "matched": 4
+    }
+  },
   "replyResolution": {
     "available": true,
-    "caseCount": 10,
-    "predicted": 19,
-    "expected": 18,
-    "matched": 18,
-    "precision": 0.947,
-    "recall": 1,
-    "wrongResolutionRate": 0.053,
-    "failureExamples": [
-      {
-        "id": "reply-005",
-        "misses": [],
-        "unmatchedProposals": [
-          "still-vague: everything"
-        ]
-      }
-    ]
+    "caseCount": 16,
+    "predicted": 28,
+    "expected": 41,
+    "matched": 19,
+    "precision": 0.679,
+    "recall": 0.463,
+    "wrongResolutionRate": 0.321,
+    "failureExamples": []
   },
-  "failureExamples": [
-    {
-      "id": "heldout-001",
-      "falseConfirms": [],
-      "missedConfirmed": [
-        "About, Work and Contact"
-      ]
-    },
-    {
-      "id": "heldout-002",
-      "falseConfirms": [],
-      "missedConfirmed": [
-        "company site"
-      ]
-    },
-    {
-      "id": "heldout-003",
-      "falseConfirms": [],
-      "missedConfirmed": [
-        "250 handmade items",
-        "Shipping within Delhi only"
-      ]
-    }
-  ]
+  "failureExamples": []
 }

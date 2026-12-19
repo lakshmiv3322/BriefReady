@@ -143,14 +143,17 @@ export function getExpectationGaps(findings: Finding[]): ExpectationGap[] {
     const normalised = quote.toLowerCase().replace(/[.\u2010-\u2015]/gu, (character) =>
       character === '.' ? '.' : '-',
     );
-    const key = phraseTerms.find((term) => normalised.includes(term))
+    const hasWord = (text: string, term: string): boolean => {
+      const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/gu, '\\s+');
+      return new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, 'iu').test(text);
+    };
+    const key = phraseTerms.find((term) => hasWord(normalised, term))
       ?? normalised;
     const catalogEntry = readingCatalog.find((entry) =>
       entry.terms.some((term) => {
         if (phraseTerms.includes(term)) return key === term || normalised === term;
         return normalised === term ||
-          normalised.replace(/\s+/gu, ' ').includes(term) ||
-          normalised.includes(term);
+          hasWord(normalised.replace(/\s+/gu, ' '), term);
       }),
     );
     if (!catalogEntry) continue;

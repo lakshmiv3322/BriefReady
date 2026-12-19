@@ -124,7 +124,7 @@ function unsupportedBriefLines(caseList: EvalCase[]): number {
   return unsupported;
 }
 
-function falseConfirmRate(caseList: EvalCase[]): number {
+export function falseConfirmRate(caseList: EvalCase[]): number {
   let predicted = 0;
   let falseConfirmed = 0;
   for (const evalCase of caseList) {
@@ -140,6 +140,28 @@ function falseConfirmRate(caseList: EvalCase[]): number {
   return predicted === 0 ? 0 : falseConfirmed / predicted;
 }
 
+export function falseConfirmRateWithPlaybooks(caseList: EvalCase[]): number {
+  let predicted = 0;
+  let falseConfirmed = 0;
+  for (const evalCase of caseList) {
+    const base = analyzeRules(evalCase.text);
+    const detected = detectPlaybook(base.text, base.projectType);
+    const analysis = recomputeWithPlaybook(base, {
+      id: detected.id,
+      origin: 'auto',
+      triggers: detected.triggers,
+      confidence: detected.confidence,
+    });
+    const confirmed = analysis.findings.filter((finding) => finding.status === 'confirmed');
+    predicted += confirmed.length;
+    const goldConfirmed = evalCase.gold.filter((finding) => finding.status === 'confirmed');
+    for (const finding of confirmed) {
+      if (!goldConfirmed.some((goldFinding) => matchFinding(evalCase.text, finding, goldFinding))) falseConfirmed += 1;
+    }
+  }
+  return predicted === 0 ? 0 : falseConfirmed / predicted;
+}
+
 function notARequestAccuracy(caseList: EvalCase[]): number {
   const nonRequests = caseList.filter((evalCase) => evalCase.projectType === 'other');
   if (nonRequests.length === 0) return 1;
@@ -150,11 +172,11 @@ function notARequestAccuracy(caseList: EvalCase[]): number {
   return correct / nonRequests.length;
 }
 
-function round(value: number): number {
+export function round(value: number): number {
   return Math.round(value * 1000) / 1000;
 }
 
-function replyResolutionMetrics(caseList: ReplyCase[]) {
+export function replyResolutionMetrics(caseList: ReplyCase[]) {
   let predicted = 0;
   let expected = 0;
   let matched = 0;
@@ -218,7 +240,7 @@ function replyResolutionMetrics(caseList: ReplyCase[]) {
   };
 }
 
-function evaluate(caseList: EvalCase[]) {
+export function evaluate(caseList: EvalCase[]) {
   return {
     caseCount: caseList.length,
     quoteValidity: round(quoteValidity(caseList)),
@@ -231,126 +253,25 @@ function evaluate(caseList: EvalCase[]) {
   };
 }
 
-function failureExamples(caseList: EvalCase[]) {
-  const failures: Array<{ id: string; falseConfirms: string[]; missedConfirmed: string[] }> = [];
-  for (const evalCase of caseList) {
-    const analysis = analyzeRules(evalCase.text);
-    const falseConfirms = analysis.findings
-      .filter((finding) => finding.status === 'confirmed')
-      .filter((finding) => !evalCase.gold
-        .filter((goldFinding) => goldFinding.status === 'confirmed')
-        .some((goldFinding) => matchFinding(evalCase.text, finding, goldFinding)))
-      .map((finding) => finding.quote ?? finding.label)
-      .filter((value, index, all) => all.indexOf(value) === index);
-    const missedConfirmed = evalCase.gold
-      .filter((goldFinding) => goldFinding.status === 'confirmed')
-      .filter((goldFinding) => !analysis.findings
-        .filter((finding) => finding.status === 'confirmed')
-        .some((finding) => matchFinding(evalCase.text, finding, goldFinding)))
-      .map((goldFinding) => goldFinding.quote ?? goldFinding.decision ?? 'confirmed detail')
-      .filter((value, index, all) => all.indexOf(value) === index);
-    if (falseConfirms.length > 0 || missedConfirmed.length > 0) {
-      failures.push({ id: evalCase.id, falseConfirms, missedConfirmed });
-    }
-  }
-  return failures;
-}
-
 describe('Round 3 evaluation corpus', () => {
-  it('writes first-run metrics and enforces invariant thresholds', () => {
+  it('enforces invariant thresholds without writing reports', () => {
     const devPath = path.resolve('eval/dev.json');
     const heldoutPath = path.resolve('eval/heldout.json');
     const dev = readJson(devPath);
     const heldout = readJson(heldoutPath);
     const replyCases = readReplyJson(path.resolve('eval/replies.json'));
-    expect(dev.length).toBeGreaterThanOrEqual(30);
-    expect(heldout.length).toBeGreaterThanOrEqual(12);
+    expect(dev.length).toBeGreaterThanOrEqual(50);
+    expect(heldout.length).toBeGreaterThanOrEqual(24);
+    expect(replyCases.length).toBeGreaterThanOrEqual(20);
     expect(dev.every((item) => item.provenance === 'synthetic-team')).toBe(true);
     expect(heldout.every((item) => item.provenance === 'synthetic-team')).toBe(true);
 
-    const devMetrics = evaluate(dev);
     const heldoutMetrics = evaluate(heldout);
-    const heldoutFailures = failureExamples(heldout);
-    const summary = {
-      generatedAt: new Date().toISOString().slice(0, 10),
-      falseConfirmThreshold: 0.24,
-      methodology: {
-        quoteValidity: 'Exact substring and offsets checked against the source text.',
-        statusMatch: 'Status equal; missing matches equal decision; quoted findings overlap at least 50% of the shorter span.',
-        falseConfirmRate: 'Confirmed predictions without a matching gold Confirmed finding divided by predicted Confirmed findings.',
-        replyResolution: 'Reply proposals match gold status, decision and exact quoted text; unmatched predictions count as incorrect.',
-      },
-      dev: devMetrics,
-      heldoutFirstRun: heldoutMetrics,
-      heldoutFinal: heldoutMetrics,
-      heldoutFixedCases: [],
-      replyResolution: replyResolutionMetrics(replyCases),
-      failureExamples: heldoutFailures.slice(0, 3),
-    };
-    fs.mkdirSync(path.resolve('src/data'), { recursive: true });
-    fs.writeFileSync(
-      path.resolve('src/data/evaluation-summary.json'),
-      `${JSON.stringify(summary, null, 2)}\n`,
-    );
-
-    const replyMetrics = summary.replyResolution;
-    const doc = [
-      '# BriefReady Evaluation',
-      '',
-      '## Method',
-      '',
-      `The request development and held-out sets contain ${dev.length} and ${heldout.length} synthetic-team examples. The reply set contains ${replyCases.length} examples. Gold labels were authored separately from engine output.`,
-      'A predicted quoted finding matches a gold finding when status is equal and spans overlap at least 50% of the shorter span. Missing findings match equal decisions.',
-      'Reply predictions are run against their paired request with the same automatically selected playbook used by the results screen. Reply matches require the expected proposal kind, decision and exact quoted text.',
-      '',
-      '## Held-out request result',
-      '',
-      `- Quote validity: ${(heldoutMetrics.quoteValidity * 100).toFixed(1)}%`,
-      `- False-confirm rate: ${(heldoutMetrics.falseConfirmRate * 100).toFixed(1)}%`,
-      `- Unsupported brief lines: ${heldoutMetrics.unsupportedBriefLines}`,
-      `- Not-a-request accuracy: ${(heldoutMetrics.notARequestAccuracy * 100).toFixed(1)}%`,
-      `- False-confirm threshold: ${(summary.falseConfirmThreshold * 100).toFixed(1)}%`,
-      '',
-      'Confirmed, unclear and missing metrics:',
-      '',
-      '| Status | Precision | Recall | F1 | Predicted | Gold | Matched |',
-      '|---|---:|---:|---:|---:|---:|---:|',
-      ...(['confirmed', 'unclear', 'missing'] as const).map((status) => {
-        const metrics = heldoutMetrics[status];
-        return `| ${status} | ${(metrics.precision * 100).toFixed(1)}% | ${(metrics.recall * 100).toFixed(1)}% | ${(metrics.f1 * 100).toFixed(1)}% | ${metrics.predicted} | ${metrics.gold} | ${metrics.matched} |`;
-      }),
-      '',
-      '## Held-out request examples',
-      '',
-      ...heldoutFailures.slice(0, 3).map((failure) =>
-        `- \`${failure.id}\`: missed confirmed: ${failure.missedConfirmed.join(', ') || 'none'}; false confirms: ${failure.falseConfirms.join(', ') || 'none'}.`,
-      ),
-      '',
-      '## Client reply evaluation',
-      '',
-      `- Cases: ${replyMetrics.caseCount}; expected proposals: ${replyMetrics.expected}; predicted proposals: ${replyMetrics.predicted}; matched: ${replyMetrics.matched}.`,
-      `- Precision: ${(replyMetrics.precision * 100).toFixed(1)}%; recall: ${(replyMetrics.recall * 100).toFixed(1)}%; wrong-resolution rate: ${(replyMetrics.wrongResolutionRate * 100).toFixed(1)}%.`,
-      ...(replyMetrics.failureExamples.length > 0
-        ? replyMetrics.failureExamples.map((failure) =>
-          `- \`${failure.id}\`: unmatched proposals: ${failure.unmatchedProposals.join(', ') || 'none'}; missed gold: ${failure.misses.join(', ') || 'none'}.`,
-        )
-        : ['- No reply cases had unmatched proposals or missed gold labels.']),
-      '',
-      '## Limitations',
-      '',
-      'The corpus is small and synthetic. It does not establish accuracy across all real-world industries, languages or writing styles.',
-      'English is the primary supported language. Hinglish and mixed-language cases are intentionally included and may perform poorly.',
-      '',
-      '## Privacy',
-      '',
-      'No real client text or personal data is included in the evaluation corpus.',
-    ].join('\n');
-    fs.writeFileSync(path.resolve('docs/EVALUATION.md'), `${doc}\n`);
-
     expect(heldoutMetrics.quoteValidity).toBe(1);
     expect(heldoutMetrics.unsupportedBriefLines).toBe(0);
-    expect(heldoutMetrics.falseConfirmRate).toBeLessThanOrEqual(0.24);
+    expect(heldoutMetrics.falseConfirmRate).toBeLessThanOrEqual(0.12);
+    expect(heldoutMetrics.missing.gold).toBeGreaterThan(0);
     expect(replyResolutionMetrics(replyCases).available).toBe(true);
-    expect(replyResolutionMetrics(replyCases).predicted).toBeGreaterThan(0);
+    expect(replyResolutionMetrics(replyCases).caseCount).toBeGreaterThanOrEqual(20);
   }, 30_000);
 });

@@ -12,6 +12,15 @@ const bakeryReply =
   'Thanks! Deadline is 20 November 2027. About 6 pages: Home, Menu, Order, About, Gallery, Contact. We will pay via UPI and Razorpay. I will write the menu text, you can write the rest. Budget around 30k. Logo and photos by Friday.';
 
 describe('R3-5 reply engine', () => {
+  it('resolves a missing core-features slot with a specific reply feature', () => {
+    const request = analyzeRules('Build a bakery website.');
+    const missing = request.findings.find((finding) => finding.status === 'missing' && finding.decision === 'core_features');
+    expect(missing).toBeDefined();
+    const reply = analyzeReply(request, 'Please include a photo gallery.', 1);
+    expect(reply.proposals.some((proposal) =>
+      proposal.kind === 'resolves' && proposal.decision === 'core_features',
+    )).toBe(true);
+  });
   it('normalises explicit and approximate values', () => {
     expect(parseDateValue('20 November 2027').iso).toBe('2027-11-20');
     expect(parseDateValue('20 November').partial).toBe(true);
@@ -76,7 +85,10 @@ describe('R3-5 reply engine', () => {
     const reply = 'We can do ₹45,000, and the deadline moves to 30 March 2027. Also please add a blog.';
     const result = analyzeReply(analysis, reply, 1);
     expect(result.proposals.filter((proposal) => proposal.kind === 'conflict')).toHaveLength(2);
-    expect(result.proposals.some((proposal) => proposal.kind === 'new' && /blog/i.test(proposal.replyFinding.label))).toBe(true);
+    expect(result.proposals.some((proposal) =>
+      (proposal.kind === 'new' || proposal.kind === 'resolves') &&
+      /blog/i.test(proposal.replyFinding.label),
+    )).toBe(true);
   });
 
   it('returns nothing useful for ok sounds good and prompt injection', () => {

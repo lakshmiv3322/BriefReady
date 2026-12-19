@@ -44,8 +44,7 @@ describe('serialisers', () => {
 - To be confirmed
 
 ## Responsibilities
-- I'll send the logo and photos
-  - Source: Request: "I'll send the logo and photos"
+- To be confirmed
 
 ## Definition of done
 - To be confirmed

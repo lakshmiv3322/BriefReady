@@ -7,12 +7,16 @@ import { requestAiFindings } from './lib/api.js';
 import { mergeModelFindings } from './core/merge.js';
 import type { Analysis } from './core/types.js';
 import { copy } from './core/copy.js';
+import { analyzeRules } from './core/analyze.js';
+import { downloadBriefReadySession, parseBriefReadySession } from './core/sessionFile.js';
 
 export default function App() {
   const [state, dispatch] = useReducer(appReducer, initialAppState);
   const [useAi, setUseAi] = useState(true);
   const aiController = useRef<AbortController | null>(null);
   const aiRequestId = useRef(0);
+  const openInputRef = useRef<HTMLInputElement>(null);
+  const [sessionError, setSessionError] = useState('');
 
   useEffect(() => () => aiController.current?.abort(), []);
 
@@ -63,9 +67,52 @@ export default function App() {
       dispatch({ type: 'ai-settle', analysis: state.analysis, notice: copy.aiSkipped });
     }
   };
+  const saveSession = () => {
+    if (state.screen === 'results' && state.analysis) {
+      downloadBriefReadySession(state.text, state.analysis, state.analysis.playbook);
+    } else if (state.text.trim()) {
+      try {
+        const analysis = analyzeRules(state.text);
+        downloadBriefReadySession(state.text, analysis, analysis.playbook);
+      } catch {
+        setSessionError('Save is available after the request is valid.');
+      }
+    }
+  };
+  const openSessionFile = async (file: File) => {
+    setSessionError('');
+    if (file.size > 2_000_000) {
+      setSessionError('The selected file is too large. Choose a BriefReady JSON file under 2 MB.');
+      return;
+    }
+    try {
+      const contents = await file.text();
+      const session = parseBriefReadySession(contents);
+      dispatch({ type: 'open-session', text: session.text, analysis: session.analysis as Analysis });
+    } catch (error) {
+      setSessionError(error instanceof Error ? error.message : 'Could not open this BriefReady session.');
+    }
+  };
+  const openSession = () => openInputRef.current?.click();
 
   return (
-    <AppShell>
+    <AppShell onSave={saveSession} onOpen={openSession}>
+      <input
+        ref={openInputRef}
+        type="file"
+        accept=".json,.briefready.json,application/json"
+        className="sr-only"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) void openSessionFile(file);
+          event.target.value = '';
+        }}
+      />
+      {sessionError && (
+        <p role="alert" className="mx-auto w-full max-w-3xl rounded-card border border-missing-mark bg-missing-bg px-4 py-3 text-sm font-semibold text-missing-fg">
+          {sessionError}
+        </p>
+      )}
       {state.screen === 'input' ? (
         <InputScreen
           text={state.text}
@@ -75,6 +122,8 @@ export default function App() {
           onError={(message) => dispatch({ type: 'error', message })}
           useAi={useAi}
           onUseAiChange={setUseAi}
+          onSaveSession={saveSession}
+          onOpenSession={openSessionFile}
         />
       ) : state.analysis ? (
         <ResultsScreen

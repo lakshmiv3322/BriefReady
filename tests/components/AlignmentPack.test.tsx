@@ -11,6 +11,11 @@ afterEach(() => {
 });
 
 describe('AlignmentPack', () => {
+  it('uses a descriptive summary for detailed requests', () => {
+    const analysis = analyzeRules('Please build a 5-page portfolio website for my photography business.');
+    const pack = createEditablePack(analysis);
+    expect(pack.summary).toMatch(/5-page|portfolio website|photography/i);
+  });
   it('clears evidence for manually edited pack lines', () => {
     const analysis = analyzeRules('Build a 5-page portfolio website.');
     const baseline = createEditablePack(analysis);

@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { analyzeRules } from '../../src/core/analyze.js';
-import { dismissedFindings, dismissFinding, editFinding, restoreFinding } from '../../src/core/findingControls.js';
+import { addUserFinding, dismissedFindings, dismissFinding, editFinding, restoreFinding } from '../../src/core/findingControls.js';
 import { generateBrief } from '../../src/core/brief.js';
 import { recomputeWithPlaybook } from '../../src/core/playbooks/index.js';
 
 describe('finding dismiss and edit controls', () => {
+  it('supports category and decision on user findings and rejects invalid edits', () => {
+    const analysis = analyzeRules('Build a 5-page photography website.');
+    const quote = 'photography';
+    const start = analysis.text.indexOf(quote);
+    const added = addUserFinding(analysis, 'confirmed', 'Photography audience', quote, start, start + quote.length, null, 'audience', 'audience');
+    const finding = added.findings.find((candidate) => candidate.source === 'user');
+    expect(finding?.category).toBe('audience');
+    expect(finding?.decision).toBe('audience');
+    expect(editFinding(added, finding?.id ?? '', { label: '' })).toBe(added);
+  });
   it('dismisses a false confirmed finding and removes it from brief and counts', () => {
     const analysis = analyzeRules('Build a website. Add a photo gallery.');
     const gallery = analysis.findings.find((finding) => finding.label === 'Photo gallery');

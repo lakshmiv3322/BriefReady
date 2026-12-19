@@ -4,17 +4,19 @@ import type { Category, DecisionId, Finding, ProjectType } from './types.js';
 const projectPatterns: Array<{ pattern: RegExp; type: ProjectType; label: string }> = [
   { pattern: /\b(?:landing\s+page)\b/iu, type: 'landing_page', label: 'Landing page' },
   { pattern: /\b(?:mobile\s+app|i(?:os|android)\s+app)\b/iu, type: 'mobile_app', label: 'Mobile app' },
+  { pattern: /\b(?:company\s+site|portfolio\s+website)\b/iu, type: 'website', label: 'Website' },
   { pattern: /\b(?:web\s+app|portal|saas|platform)\b/iu, type: 'web_app', label: 'Web app' },
   { pattern: /\b(?:online\s+store|e-?commerce|shop|marketplace)\b/iu, type: 'ecommerce', label: 'Online store' },
-  { pattern: /\bportfolio\s+website\b/iu, type: 'website', label: 'Website' },
+  { pattern: /\b(?:website|company\s+site)\b/iu, type: 'website', label: 'Website' },
   { pattern: /\b(?:brand\s+identity|logo|branding)\b/iu, type: 'logo_branding', label: 'Brand identity' },
   { pattern: /\b(?:poster|flyer|banner|social\s+media\s+graphics)\b/iu, type: 'graphic_design', label: 'Graphic design' },
   { pattern: /\b(?:video|reel|animation)\b/iu, type: 'video', label: 'Video' },
-  { pattern: /\b(?:article|copywriting|script|blog\s+post|content)\b/iu, type: 'writing', label: 'Written content' },
+  { pattern: /\b(?:article|copywriting|script|blog\s+post)\b/iu, type: 'writing', label: 'Written content' },
+  { pattern: /\b(?:blog)\b/iu, type: 'writing', label: 'Written content' },
+  { pattern: /\b(?:content)\b/iu, type: 'writing', label: 'Written content' },
   { pattern: /\b(?:dashboard|analytics\s+report|report)\b/iu, type: 'dashboard', label: 'Dashboard' },
   { pattern: /\b(?:chatbot|API)\b/iu, type: 'web_app', label: 'Web app' },
   { pattern: /\b(?:presentation|slide\s+deck)\b/iu, type: 'graphic_design', label: 'Presentation' },
-  { pattern: /\b(?:blog|company\s+site|website)\b/iu, type: 'website', label: 'Website' },
   { pattern: /\bapp\b/iu, type: 'mobile_app', label: 'App' },
 ];
 
@@ -58,9 +60,9 @@ const explicitGalleryPatterns: Array<{ pattern: RegExp; label: string }> = [
 ];
 
 function isNegated(text: string, index: number): boolean {
-  const before = text.slice(Math.max(0, index - 24), index).toLowerCase();
+  const before = text.slice(Math.max(0, index - 64), index).toLowerCase();
   return /\b(?:no|not|without)\b\s*$/.test(before) ||
-    /\b(?:don't|dont|doesn't|doesnt|do\s+not|does\s+not)\s+(?:need|want)\b/.test(before);
+    /\b(?:don't|dont|doesn't|doesnt|do\s+not|does\s+not)\s+(?:need|want|include)\b/.test(before);
 }
 
 function isQuestionSentence(text: string, index: number): boolean {
@@ -146,7 +148,7 @@ export function extractConfirmed(text: string): { projectType: ProjectType | nul
     }
 
     const phrase = text.slice(quoteStart, quoteEnd).trim();
-    const hasDeliverableNoun = /\b(?:website|landing\s+page|app|store|shop|dashboard|video|article|content|copywriting|script|blog\s+post|brand\s+identity|logo|branding|poster|flyer|banner|social\s+media\s+graphics|presentation|slide\s+deck|e-?commerce|marketplace|platform|portal|saas)\b/iu.test(phrase);
+    const hasDeliverableNoun = /\b(?:website|landing\s+page|app|store|shop|dashboard|video|article|content|copywriting|script|blog(?:\s+post)?|company\s+site|brand\s+identity|logo|branding|poster|flyer|banner|social\s+media\s+graphics|presentation|slide\s+deck|e-?commerce|marketplace|platform|portal|saas)\b/iu.test(phrase);
     if (!hasDeliverableNoun) continue;
     const found = createFinding(
       text,
@@ -274,9 +276,9 @@ export function extractConfirmed(text: string): { projectType: ProjectType | nul
   }
 
   const quantityPatterns: Array<{ pattern: RegExp; label: string; category: Category; decision: DecisionId }> = [
-    { pattern: /\b(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)[-\s]+(?:pages?|screens?)\b/iu, label: '', category: 'scope', decision: 'scope_pages' },
-    { pattern: /\b(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\s+rounds?\s+of\s+revisions?\b/iu, label: 'Revision rounds', category: 'constraint', decision: 'revisions' },
-    { pattern: /\b(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\s+(?:products?|videos?|posts?|items?)\b/iu, label: 'Explicit item count', category: 'scope', decision: 'other' },
+    { pattern: /\b(?:\d{1,6}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)(?:\s+(?:[\p{L}]+)){0,2}[-\s]+(?:pages?|screens?)\b/iu, label: '', category: 'scope', decision: 'scope_pages' },
+    { pattern: /\b(?:\d{1,6}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\s+(?:[\p{L}]+(?:\s+[\p{L}]+){0,1}\s+)?rounds?\s+of\s+revisions?\b/iu, label: 'Revision rounds', category: 'constraint', decision: 'revisions' },
+    { pattern: /\b(?:\d{1,6}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)(?:\s+(?:[\p{L}]+)){0,2}\s+(?:products?|videos?|posts?|items?)\b/iu, label: 'Explicit item count', category: 'scope', decision: 'other' },
   ];
   for (const quantity of quantityPatterns) {
     const matchIndex = text.search(quantity.pattern);
@@ -386,7 +388,7 @@ export function extractConfirmed(text: string): { projectType: ProjectType | nul
     if (found) findings.push(found);
   }
 
-  const paymentMethodPattern = /\b(?:Stripe|Razorpay|PayPal|UPI|cash\s+on\s+delivery|credit\s+cards?|debit\s+cards?|cards?)\b/giu;
+  const paymentMethodPattern = /\b(?:Stripe|Razorpay|PayPal|UPI|cash\s+on\s+delivery|credit\s+cards?|debit\s+cards?|(?:bank|payment|pay(?:ing)?\s+(?:by|with))\s+cards?)\b/giu;
   for (const paymentMethodMatch of text.matchAll(paymentMethodPattern)) {
     const start = paymentMethodMatch.index;
     if (isNegated(text, start) || isQuestionSentence(text, start)) continue;

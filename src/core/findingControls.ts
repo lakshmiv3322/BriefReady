@@ -1,4 +1,4 @@
-import type { Analysis, Finding } from './types.js';
+import type { Analysis, Category, DecisionId, Finding } from './types.js';
 import type { Status } from './types.js';
 
 export function dismissFinding(analysis: Analysis, findingId: string): Analysis {
@@ -24,10 +24,12 @@ export function editFinding(
   findingId: string,
   changes: { label?: string; question?: string },
 ): Analysis {
+  const label = changes.label?.trim();
+  const question = changes.question?.trim();
+  if (label !== undefined && (!label || label.length > 120)) return analysis;
+  if (question !== undefined && question.length > 140) return analysis;
   const findings = analysis.findings.map((finding) => {
     if (finding.id !== findingId) return finding;
-    const label = changes.label?.trim();
-    const question = changes.question?.trim();
     return {
       ...finding,
       label: label && label.length <= 120 ? label : finding.label,
@@ -53,6 +55,8 @@ export function addUserFinding(
   start: number,
   end: number,
   question: string | null,
+  category: Category = 'other',
+  decision: DecisionId = 'other',
 ): Analysis {
   const cleanLabel = label.trim();
   if (!cleanLabel || cleanLabel.length > 120) return analysis;
@@ -62,8 +66,8 @@ export function addUserFinding(
   const finding: Finding = {
     id,
     status,
-    category: 'other',
-    decision: 'other',
+    category,
+    decision,
     label: cleanLabel,
     quote,
     start,

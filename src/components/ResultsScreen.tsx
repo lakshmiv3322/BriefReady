@@ -12,7 +12,7 @@ import { ClientReply } from './ClientReply.js';
 import { auditBrief } from '../core/evidence.js';
 import evaluationSummary from '../data/evaluation-summary.json';
 import { copy } from '../core/copy.js';
-import type { Analysis, Finding, Status } from '../core/types.js';
+import type { Analysis, Category, DecisionId, Finding, Status } from '../core/types.js';
 import { getExpectationGaps } from '../core/expectationGap.js';
 import { PLAYBOOK_OPTIONS, detectPlaybook, recomputeWithPlaybook } from '../core/playbooks/index.js';
 import { groupFindings } from '../core/groupFindings.js';
@@ -99,6 +99,7 @@ function FindingCard({
   const [editing, setEditing] = useState(false);
   const [label, setLabel] = useState(finding.label);
   const [question, setQuestion] = useState(finding.question ?? '');
+  const [editError, setEditError] = useState('');
   return (
     <article
       id={`finding-${finding.id}`}
@@ -126,8 +127,26 @@ function FindingCard({
               <input className="mt-1 min-h-11 w-full rounded-input border border-brand-line px-3" value={question} maxLength={140} onChange={(event) => setQuestion(event.target.value)} />
             </label>
           )}
+          {editError && <p className="text-sm font-semibold text-missing-fg" role="alert">{editError}</p>}
           <div className="flex gap-2">
-            <button type="button" className="min-h-11 rounded-input bg-brand-indigo px-3 text-sm font-bold text-white" onClick={() => { onEdit(finding.id, label, question); setEditing(false); }}>Save finding</button>
+            <button type="button" className="min-h-11 rounded-input bg-brand-indigo px-3 text-sm font-bold text-white" onClick={() => {
+              const cleanLabel = label.trim();
+              if (!cleanLabel) {
+                setEditError('Finding label cannot be empty.');
+                return;
+              }
+              if (cleanLabel.length > 120) {
+                setEditError('Finding label must be 120 characters or fewer.');
+                return;
+              }
+              if (finding.status !== 'confirmed' && question.trim().length > 140) {
+                setEditError('Question must be 140 characters or fewer.');
+                return;
+              }
+              setEditError('');
+              onEdit(finding.id, cleanLabel, question);
+              setEditing(false);
+            }}>Save finding</button>
             <button type="button" className="min-h-11 rounded-input border border-brand-line px-3 text-sm font-bold" onClick={() => { setLabel(finding.label); setQuestion(finding.question ?? ''); setEditing(false); }}>Reset</button>
           </div>
         </div>
@@ -163,6 +182,8 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
   const [userFindingStatus, setUserFindingStatus] = useState<'confirmed' | 'unclear'>('confirmed');
   const [userFindingLabel, setUserFindingLabel] = useState('');
   const [userFindingSentence, setUserFindingSentence] = useState(0);
+  const [userFindingCategory, setUserFindingCategory] = useState<Category>('other');
+  const [userFindingDecision, setUserFindingDecision] = useState<DecisionId>('other');
   const [originalOpen, setOriginalOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' &&
@@ -205,6 +226,15 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
     misses: string[];
     unmatchedProposals: string[];
   }> = evaluationSummary.replyResolution.failureExamples;
+  const heldoutEvaluationFailures: Array<{
+    id: string;
+    missedConfirmed: string[];
+    falseConfirms: string[];
+  }> = evaluationSummary.failureExamples as Array<{
+    id: string;
+    missedConfirmed: string[];
+    falseConfirms: string[];
+  }>;
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -304,6 +334,8 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
       sentence.start,
       sentence.end,
       userFindingStatus === 'unclear' ? 'What should be confirmed about this detail?' : null,
+      userFindingCategory,
+      userFindingDecision,
     ), analysis.playbook);
     setAnalysis(next);
     setAnnouncement('Finding added by you from exact request text.');
@@ -424,7 +456,30 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
                 <button
                   type="button"
                   key={trigger.findingId}
-                  onClick={() => scrollToCard(trigger.findingId)}
+                  onClick={() => {
+                    const matching = analysis.findings.find((finding) =>
+                      finding.state === 'active' &&
+                      finding.quote &&
+                      trigger.quote &&
+                      finding.quote.toLowerCase().includes(trigger.quote.toLowerCase()),
+                    );
+                    if (matching) {
+                      setActiveTab('Review');
+                      scrollToCard(matching.id);
+                      return;
+                    }
+                    setActiveTab('Review');
+                    const segment = makeSegments(analysis.text, analysis.findings)
+                      .find((candidate) =>
+                        candidate.start <= trigger.start &&
+                        candidate.end >= trigger.end,
+                      );
+                    if (segment) {
+                      setActiveId(segment.findingIds[0] ?? null);
+                      const card = document.querySelector(`[aria-label*="${segment.text.replace(/"/g, '')}"]`);
+                      card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                  }}
                   className="block min-h-11 rounded-input border border-brand-line bg-white px-3 py-2 text-left text-sm"
                 >
                   “{trigger.quote}”
@@ -697,6 +752,22 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
                 Finding label
                 <input value={userFindingLabel} onChange={(event) => setUserFindingLabel(event.target.value)} maxLength={120} className="mt-1 min-h-11 w-full rounded-input border border-brand-line px-3" />
               </label>
+              <label className="block text-xs font-bold">
+                Category
+                <select value={userFindingCategory} onChange={(event) => setUserFindingCategory(event.target.value as Category)} className="mt-1 min-h-11 w-full rounded-input border border-brand-line bg-white px-3">
+                  {(['project','deliverable','feature','constraint','date','budget','responsibility','audience','style','scope','other'] as Category[]).map((category) =>
+                    <option key={category} value={category}>{category}</option>,
+                  )}
+                </select>
+              </label>
+              <label className="block text-xs font-bold">
+                Decision
+                <select value={userFindingDecision} onChange={(event) => setUserFindingDecision(event.target.value as DecisionId)} className="mt-1 min-h-11 w-full rounded-input border border-brand-line bg-white px-3">
+                  {(['other','scope_pages','core_features','deadline','content_owner','definition_of_done','budget','revisions','design_direction','brand_assets','platform_tech','hosting_domain','payments','audience','approver','post_launch'] as DecisionId[]).map((decision) =>
+                    <option key={decision} value={decision}>{decision}</option>,
+                  )}
+                </select>
+              </label>
               <button type="button" disabled={!userFindingLabel.trim()} onClick={onAddUserFinding} className="min-h-11 rounded-input bg-brand-indigo px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
                 Add finding
               </button>
@@ -908,11 +979,11 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
             </ul>
           </div>
         )}
-        {evaluationSummary.failureExamples.length > 0 && (
+        {heldoutEvaluationFailures.length > 0 && (
           <div className="mt-4">
             <h3 className="font-bold">Held-out failure examples</h3>
             <ul className="mt-2 list-disc pl-5 text-sm text-brand-muted">
-              {evaluationSummary.failureExamples.slice(0, 3).map((failure) => (
+              {heldoutEvaluationFailures.slice(0, 3).map((failure) => (
                 <li key={failure.id}>{failure.id}: missed confirmed: {failure.missedConfirmed.join(', ') || 'none'}; false confirms: {failure.falseConfirms.join(', ') || 'none'}</li>
               ))}
             </ul>

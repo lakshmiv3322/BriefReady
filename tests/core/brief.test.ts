@@ -5,6 +5,15 @@ import { TBC } from '../../src/core/constants.js';
 import { SAMPLE_REQUESTS } from '../fixtures/samples.js';
 
 describe('brief generation', () => {
+  it('does not duplicate brand assets between content and responsibilities', () => {
+    const brief = generateBrief(analyzeRules("I’ll send the logo and photos. You write the Services copy."));
+    const assets = brief.sections.find((section) => section.key === 'content_assets')?.items ?? [];
+    const responsibilities = brief.sections.find((section) => section.key === 'responsibilities')?.items ?? [];
+    expect(assets.length).toBeGreaterThan(0);
+    expect(responsibilities.some((item) =>
+      /logo|photos|brand/i.test(item.text),
+    )).toBe(false);
+  });
   it('uses only confirmed findings and leaves absent sections at TBC', () => {
     const brief = generateBrief(analyzeRules(SAMPLE_REQUESTS[1].text));
     const pages = brief.sections.find((section) => section.key === 'pages');

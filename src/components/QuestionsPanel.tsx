@@ -114,14 +114,20 @@ export function QuestionsPanel({ analysis, questions, findings, onJumpToFinding,
 
   const move = (index: number, offset: -1 | 1) => {
     setItems((current) => {
-      const target = index + offset;
-      if (target < 0 || target >= current.length) return current;
+      const priority = current[index]?.question.priority;
+      if (!priority) return current;
+      const siblingIndexes = current
+        .map((item, itemIndex) => item.question.priority === priority ? itemIndex : -1)
+        .filter((itemIndex) => itemIndex >= 0);
+      const position = siblingIndexes.indexOf(index);
+      const targetIndex = siblingIndexes[position + offset];
+      if (targetIndex === undefined) return current;
       const next = [...current];
       const currentItem = next[index];
-      const targetItem = next[target];
+      const targetItem = next[targetIndex];
       if (!currentItem || !targetItem) return current;
       next[index] = targetItem;
-      next[target] = currentItem;
+      next[targetIndex] = currentItem;
       return next;
     });
   };
@@ -265,19 +271,32 @@ export function QuestionsPanel({ analysis, questions, findings, onJumpToFinding,
                   )}
                   <div className="mt-3 flex flex-wrap gap-2">
                     {item.question.findingIds.map((findingId) => (
-                      <button
-                        type="button"
-                        key={findingId}
-                        onClick={() => onJumpToFinding(findingId)}
-                        className="min-h-11 rounded-input px-3 py-2 text-sm font-bold text-brand-indigo underline"
-                      >
-                        View in review
-                      </button>
+                      (() => {
+                        const finding = findings.find((candidate) => candidate.id === findingId);
+                        const detail = finding?.quote?.trim() || finding?.label;
+                        return (
+                          <button
+                            type="button"
+                            key={findingId}
+                            onClick={() => onJumpToFinding(findingId)}
+                            className="min-h-11 rounded-input px-3 py-2 text-sm font-bold text-brand-indigo underline"
+                          >
+                            {item.question.findingIds.length > 1 && detail
+                              ? `View: “${detail.length > 24 ? `${detail.slice(0, 24)}…` : detail}”`
+                              : 'View in review'}
+                          </button>
+                        );
+                      })()
                     ))}
-                    <button type="button" onClick={() => move(index, -1)} disabled={index === 0} className="min-h-11 rounded-input border border-brand-line px-3 py-2 text-sm font-bold disabled:opacity-40">
+                    <button type="button" onClick={() => move(index, -1)} disabled={
+                      items.filter((candidate) => candidate.question.priority === item.question.priority).findIndex((candidate) => candidate.question.id === item.question.id) === 0
+                    } className="min-h-11 rounded-input border border-brand-line px-3 py-2 text-sm font-bold disabled:opacity-40">
                       Move up
                     </button>
-                    <button type="button" onClick={() => move(index, 1)} disabled={index === items.length - 1} className="min-h-11 rounded-input border border-brand-line px-3 py-2 text-sm font-bold disabled:opacity-40">
+                    <button type="button" onClick={() => move(index, 1)} disabled={
+                      items.filter((candidate) => candidate.question.priority === item.question.priority).findIndex((candidate) => candidate.question.id === item.question.id) ===
+                      items.filter((candidate) => candidate.question.priority === item.question.priority).length - 1
+                    } className="min-h-11 rounded-input border border-brand-line px-3 py-2 text-sm font-bold disabled:opacity-40">
                       Move down
                     </button>
                   </div>

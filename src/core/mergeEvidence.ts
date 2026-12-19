@@ -22,7 +22,8 @@ export function mergeAdjacentEvidence(text: string, findings: Finding[]): Findin
       const left = text.slice(currentStart, currentEnd);
       const right = text.slice(next.start, next.end);
       const differentOwners =
-        /\b(?:i|we|my|our|client)\b/iu.test(left) && /\b(?:you|builder)\b/iu.test(right);
+        (/\b(?:i|we|my|our|client)\b/iu.test(left) && /\b(?:you|builder)\b/iu.test(right)) ||
+        (/\b(?:you|builder)\b/iu.test(left) && /\b(?:i|we|my|our|client)\b/iu.test(right));
       if (differentOwners) continue;
 
       const updated: Finding = {

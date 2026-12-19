@@ -132,6 +132,22 @@ test('smoke review, brief, questions, and copy', async ({ page, context }) => {
   expect(issues).toEqual([]);
 });
 
+test('save and open a .briefready.json session round trip', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Client request').fill('Build a 5-page portfolio website for a photography business by 20 November 2027.');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('main').getByRole('button', { name: 'Save .json' }).click();
+  const download = await downloadPromise;
+  const path = await download.path();
+  if (!path) throw new Error('Expected a downloaded session file');
+
+  await page.reload();
+  await page.getByRole('main').locator('input[type="file"]').setInputFiles(path);
+  await expect(page.getByText('Request review')).toBeVisible();
+  await page.getByRole('button', { name: 'Alignment Pack' }).click();
+  await expect(page.getByRole('textbox', { name: 'Project summary' })).toHaveValue(/5-page portfolio/iu);
+});
+
 test('browser back warns before discarding edits and forward restores a clean input screen', async ({ page }) => {
   await page.goto('about:blank');
   await page.goto('/');

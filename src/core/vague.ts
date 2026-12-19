@@ -187,7 +187,7 @@ const entries: VagueEntry[] = [
     questionTemplate: (quote) => `You said "${quote}". What exact date should the work be ready?`,
   },
   {
-    pattern: /\bbefore\s+(?!\d)(?:the\s+)?[\p{L}][\p{L}'’-]*(?:\s+[\p{L}][\p{L}'’-]*){0,2}\b/giu,
+    pattern: /\bbefore\s+(?!(?:kickoff\b|we\s+start\b|launch\b|starting\b|you\s+begin\b))(?!\d)(?:Diwali|festival\s+season|the\s+wedding|the\s+season|[a-z]+(?:\s+[a-z]+){0,2})\b/giu,
     kind: 'time',
     decision: 'deadline',
     reasonTemplate: 'The event or milestone does not identify an exact date.',

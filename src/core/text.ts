@@ -80,7 +80,10 @@ export function splitSentences(text: string): TextSpan[] {
 
   for (let index = 0; index < text.length; index += 1) {
     const char = text[index];
-    const isBullet = char === '•' || char === '-' && index + 1 < text.length && text[index + 1] === ' ';
+    const isLineBulletStart = index === 0 || text[index - 1] === '\n' ||
+      (text[index - 1] === ' ' && index >= 2 && text[index - 2] === '\n');
+    const isBullet = char === '•' || char === '-' && index + 1 < text.length &&
+      text[index + 1] === ' ' && isLineBulletStart;
     const isSeparator =
       char === '\n' ||
       char === '.' ||
@@ -89,11 +92,14 @@ export function splitSentences(text: string): TextSpan[] {
 
     if (isBullet) {
       if (index > start) {
-        const raw = text.slice(start, index).trim();
+        const rawSlice = text.slice(start, index);
+        const raw = rawSlice.trim();
         if (raw) {
-          const leading = text.slice(start, index).search(/\S/);
+          const leading = rawSlice.search(/\S/);
           const first = leading >= 0 ? start + leading : start;
-          spans.push({ text: raw, start: first, end: index });
+          let trimmedEnd = index;
+          while (trimmedEnd > first && /\s/u.test(text[trimmedEnd - 1] ?? '')) trimmedEnd -= 1;
+          spans.push({ text: text.slice(first, trimmedEnd), start: first, end: trimmedEnd });
         }
       }
       start = index + 1;
@@ -113,10 +119,12 @@ export function splitSentences(text: string): TextSpan[] {
       const trimmed = slice.trim();
       if (trimmed) {
         const leading = slice.search(/\S/);
+        let trimmedEnd = end;
+        while (trimmedEnd > start && /\s/u.test(text[trimmedEnd - 1] ?? '') && text[trimmedEnd - 1] !== char) trimmedEnd -= 1;
         spans.push({
           text: trimmed,
           start: start + leading,
-          end: end,
+          end: trimmedEnd,
         });
       }
     }
@@ -128,7 +136,9 @@ export function splitSentences(text: string): TextSpan[] {
     const trimmed = slice.trim();
     if (trimmed) {
       const leading = slice.search(/\S/);
-      spans.push({ text: trimmed, start: start + leading, end: text.length });
+      let trimmedEnd = text.length;
+      while (trimmedEnd > start && /\s/u.test(text[trimmedEnd - 1] ?? '')) trimmedEnd -= 1;
+      spans.push({ text: text.slice(start + leading, trimmedEnd), start: start + leading, end: trimmedEnd });
     }
   }
 

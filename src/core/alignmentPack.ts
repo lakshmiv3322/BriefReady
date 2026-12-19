@@ -48,8 +48,28 @@ export function getOpenStatusLabel(status: OpenDecision['status']): string {
 
 export function createEditablePack(analysis: Analysis): EditablePack {
   const brief = generateBrief(analysis);
-  const summary = brief.sections.find((section) => section.key === 'summary')?.items
+  const summaryItem = brief.sections.find((section) => section.key === 'summary')?.items
     .find((item) => !item.tbc)?.text ?? '';
+  let summary = summaryItem;
+  if (/^Website$/iu.test(summary)) {
+    const text = analysis.text;
+    const countMatch = text.match(/\b(\d{1,6}(?:[- ]page)?\s*(?:portfolio\s+)?(?:website|site|blog|page))\b/iu);
+    const subjectMatch = text.match(/\b(?:for|for my|for our)\s+([^,.!?]{2,80})/iu);
+    summary = countMatch?.[1]
+      ? `${countMatch[1]}${subjectMatch?.[1] ? ` for ${subjectMatch[1].trim()}` : ''}`
+      : subjectMatch?.[1]
+        ? `Website for ${subjectMatch[1].trim()}`
+        : summary;
+  }
+  if (!summary) {
+    const pages = brief.sections.find((section) => section.key === 'pages')?.items
+      .find((item) => !item.tbc)?.text;
+    const deliverable = brief.sections.find((section) => section.key === 'deliverables')?.items
+      .find((item) => !item.tbc)?.text;
+    summary = pages && deliverable
+      ? `${pages.replace(/^\s*/, '')} ${deliverable.toLowerCase()}`
+      : pages ?? deliverable ?? '';
+  }
   const scope = brief.sections
     .filter((section) => section.key !== 'summary')
     .map((section) => ({

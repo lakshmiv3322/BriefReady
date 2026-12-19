@@ -29,6 +29,16 @@ describe('validateInput', () => {
 });
 
 describe('splitSentences', () => {
+  it('only treats line-start hyphens as bullets and trims trailing span whitespace', () => {
+    expect(splitSentences('Use a dash - keep this mid-sentence')).toHaveLength(1);
+    const text = '- First item\n- Second item  ';
+    const spans = splitSentences(text);
+    expect(spans).toHaveLength(2);
+    for (const span of spans) {
+      expect(span.text).toBe(span.text.trimEnd());
+      expect(text.slice(span.start, span.end)).toBe(span.text);
+    }
+  });
   it('does not split decimals or currency amounts', () => {
     const text = 'The price is Rs. 5,000. Version 2.5 is ready!';
     const spans = splitSentences(text);

@@ -179,26 +179,6 @@ export function analyzeReply(
 
   for (const finding of replyFindings) {
     if (!finding.decision) continue;
-    if (finding.status === 'confirmed' &&
-      finding.category === 'feature' &&
-      finding.decision === 'core_features' &&
-      !analysis.findings.some((candidate) =>
-        candidate.state === 'active' &&
-        candidate.status === 'confirmed' &&
-        candidate.decision === 'core_features',
-      )) {
-      proposals.push({
-        id: `proposal-new-${finding.id}`,
-        kind: 'new',
-        decision: finding.decision,
-        targetFindingId: null,
-        replyFinding: finding,
-        note: 'New in this reply: possible scope addition.',
-        accepted: false,
-      });
-      matchedFindingIds.add(finding.id);
-      continue;
-    }
     const activeTarget = analysis.findings.find((candidate) =>
       candidate.state === 'active' &&
       (candidate.status === 'unclear' || candidate.status === 'missing') &&

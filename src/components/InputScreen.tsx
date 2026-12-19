@@ -16,9 +16,11 @@ interface Props {
   onError: (message: string) => void;
   useAi?: boolean;
   onUseAiChange?: (value: boolean) => void;
+  onSaveSession?: () => void;
+  onOpenSession?: (file: File) => void;
 }
 
-export function InputScreen({ text, onTextChange, onClear, onReview, onError, useAi = true, onUseAiChange }: Props) {
+export function InputScreen({ text, onTextChange, onClear, onReview, onError, useAi = true, onUseAiChange, onSaveSession, onOpenSession }: Props) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const featuredSamples = [
@@ -123,6 +125,26 @@ export function InputScreen({ text, onTextChange, onClear, onReview, onError, us
             <button type="button" onClick={onClear} className="min-h-11 rounded-input px-4 py-3 font-bold text-brand-muted hover:bg-brand-indigo-soft">
               Clear
             </button>
+            {onSaveSession && (
+              <button type="button" onClick={onSaveSession} disabled={invalid} className="min-h-11 rounded-input border border-brand-line px-4 py-3 font-bold disabled:opacity-50">
+                Save .json
+              </button>
+            )}
+            {onOpenSession && (
+              <label className="min-h-11 cursor-pointer rounded-input border border-brand-line px-4 py-3 font-bold">
+                Open .json
+                <input
+                  type="file"
+                  accept=".json,.briefready.json,application/json"
+                  className="sr-only"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void onOpenSession(file);
+                    event.target.value = '';
+                  }}
+                />
+              </label>
+            )}
           </div>
           <p id="ai-toggle-help" className="mt-2 text-sm text-brand-muted">{copy.aiToggleHelp}</p>
           {text.length > 0 && text.length < MIN_INPUT_CHARS && (
