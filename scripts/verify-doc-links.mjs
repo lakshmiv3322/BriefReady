@@ -34,4 +34,4 @@ for (const file of files) {
 }
 
 if (failures > 0) process.exit(1);
-console.log(`Documentation link check passed: ${files.length} required documents scanned.`);
+process.stdout.write(`Documentation link check passed: ${files.length} required documents scanned.\n`);

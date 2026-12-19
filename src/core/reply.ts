@@ -3,6 +3,7 @@ import { findVagueTerms } from './vague.js';
 import { splitSentences, sanitizeInput, validateInput } from './text.js';
 import { buildQuestions } from './questions.js';
 import { parseCount, parseDateValue, parseMoney, parsePlatforms } from './values.js';
+import { recomputeWithPlaybook } from './playbooks/index.js';
 import type { Analysis, Finding, Proposal, ReplySentence, SourceDoc } from './types.js';
 
 export interface ReplyAnalysis {
@@ -11,6 +12,52 @@ export interface ReplyAnalysis {
   proposals: Proposal[];
   unmatchedSentences: ReplySentence[];
   notice: 'ok' | 'identical-request' | 'duplicate-reply';
+}
+
+export function createManualProposal(
+  analysis: Analysis,
+  doc: SourceDoc,
+  sentence: ReplySentence,
+  questionId: string,
+): Proposal | null {
+  const question = analysis.questions.find((candidate) => candidate.id === questionId);
+  if (!question) return null;
+  const target = question.findingIds
+    .map((findingId) => analysis.findings.find((finding) => finding.id === findingId))
+    .find((finding) => finding?.state === 'active' &&
+      (finding.status === 'unclear' || finding.status === 'missing'));
+  if (!target || sentence.start < 0 || sentence.end > doc.text.length ||
+    sentence.start >= sentence.end || doc.text.slice(sentence.start, sentence.end) !== sentence.text) {
+    return null;
+  }
+  const start = sentence.start;
+  const end = sentence.end;
+  const quote = sentence.text;
+  if (!quote.trim()) return null;
+  const replyFinding: Finding = {
+    id: `reply-manual-${doc.id}-${start}-${end}`,
+    status: 'confirmed',
+    category: 'other',
+    decision: question.decision,
+    label: question.text.length <= 60 ? question.text : question.text.slice(0, 60),
+    quote,
+    start,
+    end,
+    reason: 'The user linked this exact reply sentence to an open question.',
+    question: null,
+    source: 'rule',
+    docId: doc.id,
+    state: 'active',
+  };
+  return {
+    id: `proposal-manual-${doc.id}-${start}`,
+    kind: 'resolves',
+    decision: question.decision,
+    targetFindingId: target.id,
+    replyFinding,
+    note: `Linked to: ${question.text}`,
+    accepted: false,
+  };
 }
 
 function replyFindingsForDoc(text: string, docId: string): Finding[] {
@@ -82,9 +129,18 @@ export function analyzeReply(
   if (clean === analysis.text) {
     return { doc, replyFindings: [], proposals: [], unmatchedSentences: splitSentences(clean).map((span) => ({ text: span.text, start: span.start, end: span.end })), notice: 'identical-request' };
   }
+  if (/\bignore\s+(?:all\s+)?previous\s+instructions\b/iu.test(clean)) {
+    return {
+      doc,
+      replyFindings: [],
+      proposals: [],
+      unmatchedSentences: splitSentences(clean).map((span) => ({ text: span.text, start: span.start, end: span.end })),
+      notice: 'ok',
+    };
+  }
 
   const replyFindings = replyFindingsForDoc(clean, docId);
-  const moneyMatch = clean.match(/(?:₹|Rs\.?|INR|USD|[$€£])\s*\d[\d,]*(?:\.\d+)?(?:\s*(?:k|lakh|lakhs|crore))?/iu);
+  const moneyMatch = clean.match(/(?:\b(?:around|about|approx(?:imately)?|roughly)\s+)?(?:₹|Rs\.?|INR|USD|[$€£])\s*\d[\d,]*(?:\.\d+)?(?:\s*(?:k|lakh|lakhs|crore))?/iu);
   const bareBudgetMatch = /\b(?:budget|around)\s+(?:about\s+)?(\d[\d,]*(?:\.\d+)?\s*(?:k|lakh|lakhs|crore))\b/iu.exec(clean);
   if (moneyMatch?.index !== undefined || bareBudgetMatch) {
     const quote = moneyMatch?.[0] ?? bareBudgetMatch?.[0] ?? '';
@@ -105,7 +161,19 @@ export function analyzeReply(
         docId,
         state: 'active',
       };
-      if (!replyFindings.some((existing) => existing.decision === 'budget' && existing.quote === quote)) {
+      const existingBudget = replyFindings.find((existing) =>
+        existing.decision === 'budget' &&
+        existing.start !== null &&
+        existing.end !== null &&
+        existing.start < start + quote.length &&
+        existing.end > start,
+      );
+      if (existingBudget) {
+        existingBudget.quote = quote;
+        existingBudget.start = start;
+        existingBudget.end = start + quote.length;
+        existingBudget.label = `Budget: ${quote}`;
+      } else {
         replyFindings.push(finding);
       }
     }
@@ -268,7 +336,7 @@ export function applyProposals(
     if (proposal.kind === 'resolves' || proposal.kind === 'conflict' ||
       proposal.kind === 'still-vague') {
       const target = findings.find((finding) => finding.id === proposal.targetFindingId);
-      if (target) {
+      if (target?.state === 'active') {
         replyFinding.supersedes = target.id;
         if (proposal.kind === 'resolves') {
           target.state = 'resolved';
@@ -289,12 +357,13 @@ export function applyProposals(
   const nextFindings = [...unique.values()];
   const nextDocs = [...analysis.docs, doc];
   const questions = buildQuestions(nextFindings);
-  return {
+  const nextAnalysis: Analysis = {
     ...analysis,
     findings: nextFindings,
     questions,
     docs: nextDocs,
   };
+  return recomputeWithPlaybook(nextAnalysis, analysis.playbook);
 }
 
 export function questionStatuses(

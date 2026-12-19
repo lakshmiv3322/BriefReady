@@ -10,12 +10,13 @@ interface Props {
   generatedBrief: Brief;
   generatedChecklist: ChecklistItem[];
   onDirtyChange: (dirty: boolean) => void;
+  onAuditChange?: (brief: Brief, checklist: ChecklistItem[]) => void;
   onAnnounce: (message: string) => void;
   evidenceMode?: boolean;
   onEvidenceJump?: (evidenceFindingId: string) => void;
 }
 
-export function BriefPanel({ generatedBrief, generatedChecklist, onDirtyChange, onAnnounce, evidenceMode = false, onEvidenceJump }: Props) {
+export function BriefPanel({ generatedBrief, generatedChecklist, onDirtyChange, onAuditChange, onAnnounce, evidenceMode = false, onEvidenceJump }: Props) {
   const [state, dispatch] = useReducer(
     briefReducer,
     createBriefEditorState(generatedBrief, generatedChecklist),
@@ -25,18 +26,20 @@ export function BriefPanel({ generatedBrief, generatedChecklist, onDirtyChange, 
   const [fallbackText, setFallbackText] = useState<string | null>(null);
 
   useEffect(() => {
+    dispatch({
+      type: 'replace-generated',
+      brief: generatedBrief,
+      checklist: generatedChecklist,
+    });
+  }, [generatedBrief, generatedChecklist]);
+
+  useEffect(() => {
     onDirtyChange(state.edited);
   }, [onDirtyChange, state.edited]);
 
   useEffect(() => {
-    const handler = (event: BeforeUnloadEvent) => {
-      if (!state.edited) return;
-      event.preventDefault();
-      event.returnValue = '';
-    };
-    window.addEventListener('beforeunload', handler);
-    return () => window.removeEventListener('beforeunload', handler);
-  }, [state.edited]);
+    onAuditChange?.(state.brief, state.checklist);
+  }, [onAuditChange, state.brief, state.checklist]);
 
   const announce = (message: string) => {
     setNotice(message);
@@ -82,7 +85,11 @@ export function BriefPanel({ generatedBrief, generatedChecklist, onDirtyChange, 
               <div key={item.id} className={item.tbc ? 'rounded-input border border-unclear-mark bg-unclear-bg p-3' : 'rounded-input border border-brand-line p-3'}>
                 <div className="mb-2 flex items-center gap-2">
                   {item.tbc && <span className="rounded-pill bg-unclear-mark px-2 py-1 text-xs font-bold text-unclear-fg">TBC</span>}
-                  {item.evidence.length === 0 && !item.tbc && <span className="rounded-pill bg-brand-indigo-soft px-2 py-1 text-xs font-bold text-brand-indigo">Added by you</span>}
+                  {!item.tbc && (item.userEdited || item.evidence.length === 0) && (
+                    <span className="rounded-pill bg-brand-indigo-soft px-2 py-1 text-xs font-bold text-brand-indigo">
+                      {item.userEdited ? 'Edited by you' : 'Added by you'}
+                    </span>
+                  )}
                   {item.evidence.length > 0 && <span className="text-xs text-brand-muted">Source quote</span>}
                   {evidenceMode && item.evidence.length > 0 && item.evidence.map((evidence) => (
                     <button
@@ -151,6 +158,9 @@ export function BriefPanel({ generatedBrief, generatedChecklist, onDirtyChange, 
                   )}
                   {evidenceMode && item.evidence.length === 0 && item.kind === 'confirm' && (
                     <span className="mt-2 inline-block rounded-pill bg-unclear-bg px-3 py-2 text-xs font-bold text-unclear-fg">To be confirmed — no evidence yet</span>
+                  )}
+                  {evidenceMode && item.userEdited && item.kind !== 'confirm' && (
+                    <span className="mt-2 inline-block rounded-pill bg-brand-indigo-soft px-3 py-2 text-xs font-bold text-brand-indigo">Source quote no longer attached</span>
                   )}
                   <button type="button" onClick={() => dispatch({ type: 'remove-checklist', itemId: item.id })} className="mt-2 min-h-11 rounded-input px-3 text-sm font-bold text-missing-fg">Remove</button>
                 </div>

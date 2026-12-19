@@ -2,16 +2,17 @@
 
 ## Method
 
-The development and held-out sets contain synthetic-team text only. Gold labels were authored separately from engine output.
+The request development and held-out sets contain 30 and 12 synthetic-team examples. The reply set contains 10 examples. Gold labels were authored separately from engine output.
 A predicted quoted finding matches a gold finding when status is equal and spans overlap at least 50% of the shorter span. Missing findings match equal decisions.
+Reply predictions are run against their paired request with the same automatically selected playbook used by the results screen. Reply matches require the expected proposal kind, decision and exact quoted text.
 
-## First-run held-out result
+## Held-out request result
 
 - Quote validity: 100.0%
 - False-confirm rate: 23.1%
 - Unsupported brief lines: 0
 - Not-a-request accuracy: 100.0%
-- False-confirm threshold: 24.0% (measured 23.1%, rounded up)
+- False-confirm threshold: 24.0%
 
 Confirmed, unclear and missing metrics:
 
@@ -21,11 +22,17 @@ Confirmed, unclear and missing metrics:
 | unclear | 60.0% | 60.0% | 60.0% | 5 | 5 | 3 |
 | missing | 0.0% | 100.0% | 0.0% | 96 | 0 | 0 |
 
-## Three held-out misses
+## Held-out request examples
 
-- `heldout-001`: missed the named pages `About, Work and Contact`.
-- `heldout-002`: missed the explicit `company site` project phrase.
-- `heldout-003`: missed `250 handmade items` and `Shipping within Delhi only`.
+- `heldout-001`: missed confirmed: About, Work and Contact; false confirms: none.
+- `heldout-002`: missed confirmed: company site; false confirms: none.
+- `heldout-003`: missed confirmed: 250 handmade items, Shipping within Delhi only; false confirms: none.
+
+## Client reply evaluation
+
+- Cases: 10; expected proposals: 18; predicted proposals: 18; matched: 18.
+- Precision: 100.0%; recall: 100.0%; wrong-resolution rate: 0.0%.
+- No reply cases had unmatched proposals or missed gold labels.
 
 ## Limitations
 

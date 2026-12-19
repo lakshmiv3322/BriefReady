@@ -2,11 +2,12 @@ import type { Analysis, Evidence } from './types.js';
 import type { Brief, BriefItem, ChecklistItem } from './brief.js';
 
 export function evidenceForItem(analysis: Analysis, item: BriefItem): Evidence[] {
-  return item.evidence.filter((evidence) => {
-    const doc = analysis.docs.find((candidate) => candidate.id === evidence.docId);
-    if (!doc) return false;
-    return doc.text.slice(evidence.start, evidence.end) === evidence.quote;
-  });
+  return item.evidence.filter((evidence) => hasValidEvidence(analysis, evidence));
+}
+
+function hasValidEvidence(analysis: Analysis, evidence: Evidence): boolean {
+  const doc = analysis.docs.find((candidate) => candidate.id === evidence.docId);
+  return doc !== undefined && doc.text.slice(evidence.start, evidence.end) === evidence.quote;
 }
 
 export interface BriefAudit {
@@ -32,7 +33,7 @@ export function auditBrief(
         tbc += 1;
         continue;
       }
-      if (item.id.startsWith('added') || item.id.includes('-added-')) {
+      if (item.userEdited || item.id.startsWith('added') || item.id.includes('-added-')) {
         addedByUser += 1;
         continue;
       }
@@ -43,7 +44,15 @@ export function auditBrief(
   }
 
   for (const item of checklist) {
-    if (item.evidence.length > 0) backed += 1;
+    if (item.kind === 'confirm') {
+      tbc += 1;
+    } else if (item.userEdited || item.id.includes('-added-')) {
+      addedByUser += 1;
+    } else if (item.evidence.some((evidence) => hasValidEvidence(analysis, evidence))) {
+      backed += 1;
+    } else {
+      unbacked += 1;
+    }
   }
   return { backed, addedByUser, tbc, unbacked };
 }

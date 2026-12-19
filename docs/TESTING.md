@@ -21,12 +21,14 @@ Latest verification:
 | -------------------------------------------- | ------------------------------------------------------------------ |
 | ESLint                                       | Pass                                                               |
 | TypeScript app and NodeNext server checks    | Pass                                                               |
-| Vitest                                       | 32 files, 179 tests passed                                         |
+| Vitest                                       | 32 files, 188 tests passed                                         |
 | Production build                             | Pass                                                               |
 | Production output secret scan                | Pass; 11 files scanned                                             |
-| Playwright Chromium                          | 7 smoke tests passed                                               |
+| Playwright Chromium                          | 9 smoke tests passed in three sequential runs                      |
 | Built app under the configured CSP           | Pass; review flow, local font loading, and browser console checked |
 | Vite preview `/api/analyze` with AI disabled | HTTP 200, `DISABLED` JSON response                                 |
+| Current public `/api/analyze`                | Synthetic POST returned HTTP 200 with provider `gemini`; this does not prove the latest workspace changes are deployed |
+| Maximum-length request + reply               | 8,000 characters each analyzed in 7.4 ms in the latest local run; under the 500 ms target |
 
 The ErrorBoundary test intentionally renders a throwing component and suppresses the expected React error log in its own test. React/jsdom may still print diagnostic output for that simulated failure during the overall test run; it is not a failed assertion or ordinary application console output.
 
@@ -46,11 +48,11 @@ The ErrorBoundary test intentionally renders a throwing component and suppresses
 | Accessibility            | Colour contrast thresholds                                                                                                                        | `tests/accessibility.test.ts`                                      |
 | UI flows                 | Review filters and original quote rendering; brief/question editing and copying; friendly invalid-request and error-boundary states               | `tests/components/`, `tests/hooks/`                                |
 | Product polish           | Editable Alignment Pack; original-request exclusion; print-only packing; curated Expectation Gap readings with Review preview; kickoff verdict shortcuts; in-memory kickoff tracker; skippable/replayable landing demo; scope-risk hits; tone-based message composition; four sample cards including prompt injection | `tests/components/AlignmentPack.test.tsx`, `tests/components/ResultsScreen.test.tsx`, `tests/components/InputScreen.test.tsx`, `tests/components/QuestionsPanel.test.tsx`, `tests/e2e/smoke.spec.ts` |
-| Browser smoke            | Landing example and prompt-injection sample; kickoff shortcuts; scope-risk and guesses counter behavior; reduced-motion behavior; review, brief edit/copy, question copy, no console error/warning, 320 px width, keyboard tab movement | `tests/e2e/smoke.spec.ts`                                          |
+| Browser smoke            | Landing example and prompt-injection sample; kickoff shortcuts; scope-risk and guesses counter behavior; reduced-motion behavior; multi-reply apply/undo, manual sentence linking, playbook-change preservation, brief edit/copy, question copy, browser Back warning and Forward recovery, no console error/warning, 320 px width, keyboard tab movement | `tests/e2e/smoke.spec.ts`                                          |
 
 ## Manual QA checklist
 
-- [ ] Deploy the current branch to a Vercel Preview URL; verify `/` and `/api/analyze`.
+- [ ] Deploy the latest workspace changes to a Vercel Preview URL; verify `/` and `/api/analyze` again.
 - [ ] Open the deployment in a private/incognito window and confirm it loads without credentials or stored browser state.
 - [ ] Run every built-in sample and compare the review, brief, checklist, and questions with the request text.
 - [ ] Turn **Use AI check** off; confirm the rules-only review completes. With provider configuration absent, verify the disabled notice and unchanged rules result.

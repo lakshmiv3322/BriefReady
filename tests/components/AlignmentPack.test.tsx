@@ -65,4 +65,43 @@ describe('AlignmentPack', () => {
     await user.click(screen.getByRole('button', { name: 'Print / Save as PDF' }));
     expect(print).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps handoff edits after analysis updates and exposes source evidence', async () => {
+    const sample = REQUEST_SAMPLES[0];
+    if (!sample) throw new Error('Missing sample');
+    const user = userEvent.setup();
+    const jump = vi.fn();
+    const analysis = analyzeRules(sample.text);
+    const view = render(
+      <AlignmentPack
+        analysis={analysis}
+        onDirtyChange={vi.fn()}
+        onAnnounce={vi.fn()}
+        evidenceMode
+        onEvidenceJump={jump}
+      />,
+    );
+
+    await user.clear(screen.getByRole('textbox', { name: 'Pack title' }));
+    await user.type(screen.getByRole('textbox', { name: 'Pack title' }), 'My handoff title');
+    await user.clear(screen.getByRole('textbox', { name: 'Priority question 1' }));
+    await user.type(screen.getByRole('textbox', { name: 'Priority question 1' }), 'My edited question');
+    await user.click(screen.getAllByRole('button', { name: /Request:/i })[0] as HTMLElement);
+    expect(jump).toHaveBeenCalled();
+
+    view.rerender(
+      <AlignmentPack
+        analysis={analyzeRules(`${sample.text}\nAdd a product gallery.`)}
+        onDirtyChange={vi.fn()}
+        onAnnounce={vi.fn()}
+        evidenceMode
+        onEvidenceJump={jump}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('textbox', { name: 'Pack title' })).toHaveValue('My handoff title');
+      expect(screen.getByRole('textbox', { name: 'Priority question 1' })).toHaveValue('My edited question');
+    });
+  });
 });

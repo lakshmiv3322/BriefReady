@@ -41,4 +41,56 @@ describe('briefReducer', () => {
     const next = briefReducer(initial, { type: 'toggle-checklist', itemId: confirm.id });
     expect(next.checklist.find((item) => item.id === confirm.id)?.checked).toBe(false);
   });
+
+  it('preserves edits and user-added items when generated content changes', () => {
+    const first = analyzeRules('Build a modern website quickly.');
+    const initial = createBriefEditorState(generateBrief(first), generateChecklist(first));
+    const summary = initial.brief.sections.find((section) => section.key === 'summary')?.items[0];
+    if (!summary) throw new Error('Expected generated summary');
+    const edited = briefReducer(initial, {
+      type: 'edit-item',
+      sectionKey: 'summary',
+      itemId: summary.id,
+      text: 'My edited summary',
+    });
+    const withCustomItem = briefReducer(edited, { type: 'add-item', sectionKey: 'summary' });
+    const regenerated = analyzeRules('Build a modern website for a bakery with online ordering.');
+    const next = briefReducer(withCustomItem, {
+      type: 'replace-generated',
+      brief: generateBrief(regenerated),
+      checklist: generateChecklist(regenerated),
+    });
+    const summaryItems = next.brief.sections.find((section) => section.key === 'summary')?.items ?? [];
+    expect(summaryItems.some((item) => item.text === 'My edited summary')).toBe(true);
+    expect(summaryItems.some((item) => item.id.includes('-added-'))).toBe(true);
+  });
+
+  it('detaches source evidence when a generated line is edited and restores it on reset', () => {
+    const analysis = analyzeRules('Build a 5-page portfolio website.');
+    const initial = createBriefEditorState(generateBrief(analysis), generateChecklist(analysis));
+    const section = initial.brief.sections.find((candidate) => candidate.items.some((item) => item.evidence.length > 0));
+    const item = section?.items.find((candidate) => candidate.evidence.length > 0);
+    const checklistItem = initial.checklist.find((candidate) => candidate.kind === 'deliverable');
+    if (!section || !item || !checklistItem) throw new Error('Expected generated source-backed lines');
+
+    const editedBrief = briefReducer(initial, {
+      type: 'edit-item',
+      sectionKey: section.key,
+      itemId: item.id,
+      text: 'My updated scope',
+    });
+    const editedChecklist = briefReducer(editedBrief, {
+      type: 'edit-checklist',
+      itemId: checklistItem.id,
+      text: 'My updated deliverable',
+    });
+    expect(editedChecklist.brief.sections.flatMap((section) => section.items).find((candidate) => candidate.id === item.id)?.userEdited).toBe(true);
+    expect(editedChecklist.brief.sections.flatMap((section) => section.items).find((candidate) => candidate.id === item.id)?.evidence).toEqual([]);
+    expect(editedChecklist.checklist.find((candidate) => candidate.id === checklistItem.id)?.evidence).toEqual([]);
+
+    const sectionKey = editedChecklist.brief.sections.find((section) => section.items.some((candidate) => candidate.id === item.id))?.key;
+    if (!sectionKey) throw new Error('Expected edited section');
+    const reset = briefReducer(editedChecklist, { type: 'reset-item', sectionKey, itemId: item.id });
+    expect(reset.brief.sections.flatMap((section) => section.items).find((candidate) => candidate.id === item.id)?.evidence).toEqual(item.evidence);
+  });
 });

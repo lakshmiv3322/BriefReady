@@ -2,7 +2,9 @@
 
 ## Final working project link
 
-`LIVE_URL_HERE`
+[https://brief-ready-flax-two.vercel.app/](https://brief-ready-flax-two.vercel.app/)
+
+The site URL returned its app shell. A synthetic POST to `/api/analyze` returned HTTP 200 with provider `gemini` during verification. This checks the currently hosted endpoint only; redeploy the latest workspace changes and repeat the check before claiming the latest code is live.
 
 ## Final source-code repository
 
@@ -32,7 +34,10 @@
 
 - Project-type playbooks with triggers, confidence, manual override and playbook-specific missing decisions.
 - Client reply analysis with proposed resolutions, still-vague, conflict, new and related findings.
-- Evidence mode, source-aware brief/checklist items and measured held-out accuracy.
+- Manual linking of one exact unmatched reply sentence to an open question, plus a three-reply limit and stacked in-memory undo.
+- Evidence mode with source chips in the brief, questions and Alignment Pack; the audit includes edited lines and checklist rows.
+- Brief/checklist edits preserved when generated content changes; edited text no longer retains unsupported quote evidence.
+- Paired synthetic reply evaluation with explicit precision, recall and wrong-resolution rate.
 - Finding dismiss/edit/restore controls.
 - Guided Review, Questions, Client reply and Brief & handoff flow.
 - Hostile-input, stale-AI, responsive and AI-fallback reliability coverage.
@@ -54,10 +59,12 @@ BriefReady is a React, Vite and strict TypeScript app with Tailwind and one Verc
 
 ## Testing details
 
-- Full unit/component suite: 179 tests across 32 files.
-- Playwright Chromium: 7 smoke journeys.
-- Evaluation: 30 development and 12 held-out synthetic requests.
+- Full unit/component suite: 188 tests across 32 files.
+- Playwright Chromium: 9 smoke journeys, run three times sequentially, including dirty-state browser Back and Forward behavior.
+- Evaluation: 30 development, 12 held-out synthetic requests and 10 paired synthetic replies.
 - Held-out: quote validity 100%; false-confirm rate 23.1%; unsupported brief lines 0; not-a-request accuracy 100%.
+- Reply evaluation: 18/18 expected proposal matches on the synthetic reply set; this is not a real-world accuracy guarantee.
+- Maximum-length request and reply (8,000 characters each): 7.4 ms in the latest local benchmark, below the 500 ms target; timing varies by environment.
 - The held-out missing precision is 0.0% and must not be presented as perfect accuracy.
 - Browser viewports: 320, 360, 768, 1024, 1280 and 1920 px.
 
@@ -67,14 +74,15 @@ See docs/ROADMAP.md.
 
 ## What does not work yet
 
-- Reply sentence manual linking is not shipped.
-- Brief-editor edits are not yet re-applied automatically after every reply/playbook change.
-- Manual text-selection/add-finding is not shipped.
+- Manual reply linking is sentence-level; selecting an arbitrary substring is not supported.
+- A refresh clears in-memory request, reply, and editor state; the page warns before navigation when edits are present.
+- User-added findings use an exact-sentence picker, not arbitrary text selection.
+- The hosted endpoint currently responds, but the latest workspace changes still need to be deployed and verified against the live UI.
 - AI provider availability depends on deployment credentials and provider configuration.
 - The no-storage and English-focused heuristics remain documented limitations.
 - Zod 3.25.76 has a documented high advisory; it was left unchanged until a controlled Zod 4 migration can be verified.
 
-## Final product PDF outline
+## Product PDF outline (not yet exported)
 
 1. Problem and users.
 2. One-minute product tour.

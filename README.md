@@ -54,7 +54,9 @@ In about 3 minutes:
 - Use the rules engine without a configured model provider.
 - Detect project-type playbooks and let the user override the type with a visible trigger explanation.
 - Paste a client reply, review proposed resolutions/conflicts/new details and apply only accepted changes.
-- Track reply evidence in source-aware findings and brief lines; undo a last accepted reply in memory.
+- Link an exact unmatched reply sentence to an open question, process up to three replies, and undo the latest accepted reply without discarding earlier accepted replies.
+- Preserve edited brief/checklist lines as generated content updates; edited text no longer carries an unsupported source quote.
+- Show source evidence chips in Questions and the Alignment Pack; Evidence mode audits the current editable brief and checklist, including user-edited and unresolved items.
 - Toggle Evidence mode and open measured, held-out evaluation results in the app.
 - Dismiss or edit finding labels/questions, restore dismissed findings and keep exact quotes immutable.
 - Use the guided Review → Questions → Client reply → Brief & handoff flow.

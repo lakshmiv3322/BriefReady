@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import type { Finding, Question } from '../core/types.js';
+import { useEffect, useMemo, useState } from 'react';
+import type { Evidence, Finding, Question } from '../core/types.js';
 import { questionsToText } from '../core/serialize.js';
 import { copyText } from '../lib/clipboard.js';
 import { copy as uiCopy } from '../core/copy.js';
@@ -12,6 +12,8 @@ interface Props {
   findings: Finding[];
   onJumpToFinding: (findingId: string) => void;
   onAnnounce: (message: string) => void;
+  evidenceMode?: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 interface EditableQuestion {
@@ -27,7 +29,7 @@ const priorities = [
   ['nice-to-know', 'Nice to know'],
 ] as const;
 
-export function QuestionsPanel({ analysis, questions, findings, onJumpToFinding, onAnnounce }: Props) {
+export function QuestionsPanel({ analysis, questions, findings, onJumpToFinding, onAnnounce, evidenceMode = false, onDirtyChange }: Props) {
   const [items, setItems] = useState<EditableQuestion[]>(() =>
     questions.map((question) => ({
       question,
@@ -39,6 +41,42 @@ export function QuestionsPanel({ analysis, questions, findings, onJumpToFinding,
   const [notice, setNotice] = useState('');
   const [fallbackText, setFallbackText] = useState<string | null>(null);
   const [tone, setTone] = useState<MessageTone>('friendly');
+
+  useEffect(() => {
+    setItems((current) => {
+      const currentById = new Map(current.map((item) => [item.question.id, item]));
+      const next = questions.map((question) => {
+        const existing = currentById.get(question.id);
+        return existing
+          ? {
+              question: { ...question, text: existing.question.text },
+              include: existing.include,
+            }
+          : {
+              question,
+              include: question.priority === 'ask-first' || question.priority === 'important',
+            };
+      });
+      const currentIds = new Set(current.map((item) => item.question.id));
+      const retainedOrder = current
+        .map((item) => next.find((candidate) => candidate.question.id === item.question.id))
+        .filter((item): item is EditableQuestion => item !== undefined);
+      const newItems = next.filter((item) => !currentIds.has(item.question.id));
+      return [...retainedOrder, ...newItems];
+    });
+  }, [questions]);
+
+  useEffect(() => {
+    const changed = items.length !== questions.length || items.some((item, index) => {
+      const sourceIndex = questions.findIndex((question) => question.id === item.question.id);
+      const source = questions[sourceIndex];
+      return source === undefined ||
+        sourceIndex !== index ||
+        item.question.text !== source.text ||
+        item.include !== (source.priority === 'ask-first' || source.priority === 'important');
+    });
+    onDirtyChange?.(changed);
+  }, [items, onDirtyChange, questions]);
 
   const visible = expanded ? items : items.slice(0, 7);
   const selectedCount = items.filter((item) => item.include).length;
@@ -95,6 +133,14 @@ export function QuestionsPanel({ analysis, questions, findings, onJumpToFinding,
     if (related?.quote) return `Why we ask: The request says "${related.quote}".`;
     return `Why we ask: Missing detail — ${related?.label ?? 'this decision'}.`;
   };
+
+  const evidenceForQuestion = (question: Question): Evidence[] =>
+    question.findingIds.flatMap((findingId) => {
+      const finding = findings.find((candidate) => candidate.id === findingId);
+      return finding?.quote && finding.start !== null && finding.end !== null
+        ? [{ docId: finding.docId, quote: finding.quote, start: finding.start, end: finding.end, findingId: finding.id }]
+        : [];
+    });
 
   const copyQuestions = async (selectedOnly: boolean) => {
     const selected = items
@@ -200,6 +246,23 @@ export function QuestionsPanel({ analysis, questions, findings, onJumpToFinding,
                     />
                   </label>
                   <p className="mt-2 text-xs text-brand-muted">{whyText(item)}</p>
+                  {evidenceMode && evidenceForQuestion(item.question).length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {evidenceForQuestion(item.question).map((evidence) => (
+                        <button
+                          type="button"
+                          key={`${evidence.docId}-${evidence.start}`}
+                          onClick={() => onJumpToFinding(evidence.findingId)}
+                          className="min-h-11 rounded-pill border border-brand-line bg-brand-indigo-soft px-3 py-2 text-left text-xs font-bold text-brand-indigo"
+                        >
+                          {evidence.docId === 'request' ? 'Request' : evidence.docId.replace('reply-', 'Reply ')}: “{evidence.quote}”
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {evidenceMode && evidenceForQuestion(item.question).length === 0 && (
+                    <p className="mt-2 text-xs font-semibold text-unclear-fg">No exact source quote attached.</p>
+                  )}
                   <div className="mt-3 flex flex-wrap gap-2">
                     {item.question.findingIds.map((findingId) => (
                       <button

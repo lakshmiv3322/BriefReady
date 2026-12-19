@@ -6,14 +6,12 @@ BriefReady currently provides evidence-backed request review, optional AI candid
 
 ## Next
 
-- Confirmed-by-you manual findings, using exact selected text with no invented quotes.
-- Reapply a user's Brief/Alignment Pack edits when replies or playbooks change active findings.
-- Retry and match more reply sentences, with a manual Link to a question control.
-- Expand reply and playbook evaluation using consented or synthetic examples.
+- Add partial-sentence selection for manual reply linking; the current control links a complete unmatched sentence to an open question.
+- Expand paired reply and playbook evaluation with broader synthetic cases and only appropriately consented real examples.
 - Add more languages and mixed-language handling, starting with Hinglish and then other supported languages.
 - Add keyboard shortcuts for review and reply actions.
 
-Dependencies: source-aware reply UI stability, consent/privacy review for real examples, and community/user testing.
+Dependencies: source-aware evidence remains intact, privacy review for real examples, and community/user testing.
 
 ## Later
 

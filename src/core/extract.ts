@@ -386,30 +386,25 @@ export function extractConfirmed(text: string): { projectType: ProjectType | nul
     if (found) findings.push(found);
   }
 
-  const paymentMethodPattern = /\b(?:Stripe|Razorpay|PayPal|UPI|cash\s+on\s+delivery|credit\s+cards?|debit\s+cards?|cards?)\b/iu;
-  const paymentMethodMatch = text.match(paymentMethodPattern);
-  if (
-    paymentMethodMatch?.index !== undefined &&
-    !isNegated(text, paymentMethodMatch.index) &&
-    !isQuestionSentence(text, paymentMethodMatch.index)
-  ) {
-    const found = createFinding(text, paymentMethodMatch.index, paymentMethodMatch.index + paymentMethodMatch[0].length,
+  const paymentMethodPattern = /\b(?:Stripe|Razorpay|PayPal|UPI|cash\s+on\s+delivery|credit\s+cards?|debit\s+cards?|cards?)\b/giu;
+  for (const paymentMethodMatch of text.matchAll(paymentMethodPattern)) {
+    const start = paymentMethodMatch.index;
+    if (isNegated(text, start) || isQuestionSentence(text, start)) continue;
+    const found = createFinding(text, start, start + paymentMethodMatch[0].length,
       'Payment method or provider', 'feature', 'payments',
       'The request names a payment method or provider.',
-      `rule-confirmed-payment-method-${paymentMethodMatch.index}`);
+      `rule-confirmed-payment-method-${start}`);
     if (found) findings.push(found);
   }
 
-  const platformMatch = text.match(/\b(?:WordPress|Shopify|Wix|Webflow|React|Figma|Flutter|Android|iOS)\b/iu);
-  if (
-    platformMatch?.index !== undefined &&
-    !isNegated(text, platformMatch.index) &&
-    !isQuestionSentence(text, platformMatch.index)
-  ) {
-    const found = createFinding(text, platformMatch.index, platformMatch.index + platformMatch[0].length,
+  const platformPattern = /\b(?:WordPress|Shopify|Wix|Webflow|React\s+Native|React|Figma|Flutter|Android|iOS)\b/giu;
+  for (const platformMatch of text.matchAll(platformPattern)) {
+    const start = platformMatch.index;
+    if (isNegated(text, start) || isQuestionSentence(text, start)) continue;
+    const found = createFinding(text, start, start + platformMatch[0].length,
       'Platform or tool', 'constraint', 'platform_tech',
       'The request names an explicit platform or tool.',
-      `rule-confirmed-platform-${platformMatch.index}`);
+      `rule-confirmed-platform-${start}`);
     if (found) findings.push(found);
   }
 

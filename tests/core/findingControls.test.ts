@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { analyzeRules } from '../../src/core/analyze.js';
 import { dismissedFindings, dismissFinding, editFinding, restoreFinding } from '../../src/core/findingControls.js';
 import { generateBrief } from '../../src/core/brief.js';
+import { recomputeWithPlaybook } from '../../src/core/playbooks/index.js';
 
 describe('finding dismiss and edit controls', () => {
   it('dismisses a false confirmed finding and removes it from brief and counts', () => {
@@ -44,5 +45,22 @@ describe('finding dismiss and edit controls', () => {
     expect(result?.quote).toBe(quote);
     expect(result?.start).toBe(start);
     expect(result?.end).toBe(end);
+  });
+
+  it('does not recreate a dismissed playbook decision during recomputation', () => {
+    const analysis = recomputeWithPlaybook(
+      analyzeRules('Build a website for a bakery.'),
+      { id: 'website', origin: 'manual', triggers: [], confidence: 'high' },
+    );
+    const missing = analysis.findings.find((finding) =>
+      finding.status === 'missing' && finding.state === 'active',
+    );
+    if (!missing) throw new Error('Expected a playbook-generated missing decision');
+    const dismissed = dismissFinding(analysis, missing.id);
+    const recomputed = recomputeWithPlaybook(dismissed, dismissed.playbook);
+    expect(recomputed.findings.find((finding) => finding.id === missing.id)?.state).toBe('dismissed');
+    expect(recomputed.findings.some((finding) =>
+      finding.id !== missing.id && finding.decision === missing.decision && finding.state === 'active',
+    )).toBe(false);
   });
 });

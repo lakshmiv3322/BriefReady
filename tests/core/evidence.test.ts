@@ -38,6 +38,31 @@ describe('R3-3 evidence model', () => {
     }
   }, 30_000);
 
+  it('counts user-edited items and checklist confirmation lines accurately', () => {
+    const analysis = analyzeRules('Build a 5-page portfolio website.');
+    const brief = generateBrief(analysis);
+    const checklist = generateChecklist(analysis);
+    const briefSection = brief.sections.find((section) => section.items.some((item) => item.evidence.length > 0));
+    const briefItem = briefSection?.items.find((item) => item.evidence.length > 0);
+    const checklistItem = checklist.find((item) => item.kind === 'deliverable');
+    if (!briefSection || !briefItem || !checklistItem) throw new Error('Expected evidence-backed brief and checklist items');
+    const editedBrief = {
+      sections: brief.sections.map((section) => ({
+        ...section,
+        items: section.items.map((item) =>
+          item.id === briefItem.id ? { ...item, text: 'My edited scope', evidence: [], userEdited: true } : item,
+        ),
+      })),
+    };
+    const editedChecklist = checklist.map((item) =>
+      item.id === checklistItem.id ? { ...item, text: 'My edited deliverable', evidence: [], userEdited: true } : item,
+    );
+    const audit = auditBrief(analysis, editedBrief, editedChecklist);
+    expect(audit.addedByUser).toBe(2);
+    expect(audit.tbc).toBeGreaterThan(0);
+    expect(audit.unbacked).toBe(0);
+  });
+
   it('keeps source and offsets exact for a reply-like source document', () => {
     const analysis = analyzeRules('Build a website.');
     const replyText = 'Deadline is 20 November 2027.';

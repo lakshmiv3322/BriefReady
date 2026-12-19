@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, HelpCircle, XCircle } from 'lucide-react';
 import { generateBrief, generateChecklist } from '../core/brief.js';
+import type { Brief, ChecklistItem } from '../core/brief.js';
 import { BriefPanel } from './BriefPanel.js';
 import { QuestionsPanel } from './QuestionsPanel.js';
 import { AlignmentPack } from './AlignmentPack.js';
@@ -15,7 +16,8 @@ import type { Analysis, Finding, Status } from '../core/types.js';
 import { getExpectationGaps } from '../core/expectationGap.js';
 import { PLAYBOOK_OPTIONS, detectPlaybook, recomputeWithPlaybook } from '../core/playbooks/index.js';
 import { groupFindings } from '../core/groupFindings.js';
-import { dismissFinding, editFinding, restoreFinding, dismissedFindings } from '../core/findingControls.js';
+import { addUserFinding, dismissFinding, editFinding, restoreFinding, dismissedFindings } from '../core/findingControls.js';
+import { splitSentences } from '../core/text.js';
 import type { PlaybookId } from '../core/types.js';
 
 interface Props {
@@ -147,14 +149,20 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
     baseAnalysis,
     { id: initialDetection.id, origin: 'auto', triggers: initialDetection.triggers, confidence: initialDetection.confidence },
   ));
+  const previousBaseAnalysis = useRef(baseAnalysis);
   const [filter, setFilter] = useState<Status | 'all'>('all');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedGapId, setSelectedGapId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'Review' | 'Questions' | 'Client reply' | 'Brief & handoff' | 'Alignment Pack' | 'Expectation Gap' | 'Kickoff Readiness' | 'Scope Risks'>('Review');
-  const [dirty, setDirty] = useState(false);
+  const [dirtyParts, setDirtyParts] = useState({ brief: false, questions: false, reply: false, alignment: false });
+  const dirty = dirtyParts.brief || dirtyParts.questions || dirtyParts.reply || dirtyParts.alignment;
   const [pendingNavigation, setPendingNavigation] = useState<'back' | 'start-over' | null>(null);
   const [pendingPlaybookId, setPendingPlaybookId] = useState<PlaybookId | null>(null);
   const [evidenceMode, setEvidenceMode] = useState(false);
+  const [editedAudit, setEditedAudit] = useState<{ brief: Brief; checklist: ChecklistItem[] } | null>(null);
+  const [userFindingStatus, setUserFindingStatus] = useState<'confirmed' | 'unclear'>('confirmed');
+  const [userFindingLabel, setUserFindingLabel] = useState('');
+  const [userFindingSentence, setUserFindingSentence] = useState(0);
   const [originalOpen, setOriginalOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' &&
@@ -162,6 +170,18 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
     window.matchMedia('(min-width: 1024px)').matches,
   );
   const [announcement, setAnnouncement] = useState('');
+  const setBriefDirty = useCallback((value: boolean) => {
+    setDirtyParts((current) => ({ ...current, brief: value }));
+  }, []);
+  const setReplyDirty = useCallback((value: boolean) => {
+    setDirtyParts((current) => ({ ...current, reply: value }));
+  }, []);
+  const setQuestionsDirty = useCallback((value: boolean) => {
+    setDirtyParts((current) => ({ ...current, questions: value }));
+  }, []);
+  const setAlignmentDirty = useCallback((value: boolean) => {
+    setDirtyParts((current) => ({ ...current, alignment: value }));
+  }, []);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const tabs = ['Review', 'Questions', 'Client reply', 'Brief & handoff'] as const;
@@ -169,10 +189,25 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
   const expectationGaps = useMemo(() => getExpectationGaps(analysis.findings), [analysis.findings]);
   const generatedBrief = useMemo(() => generateBrief(analysis), [analysis]);
   const generatedChecklist = useMemo(() => generateChecklist(analysis), [analysis]);
+  const updateEditedAudit = useCallback((brief: Brief, checklist: ChecklistItem[]) => {
+    setEditedAudit({ brief, checklist });
+  }, []);
+  useEffect(() => {
+    setEditedAudit(null);
+  }, [analysis]);
   const evidenceAudit = useMemo(
-    () => auditBrief(analysis, generatedBrief, generatedChecklist),
-    [analysis, generatedBrief, generatedChecklist],
+    () => auditBrief(
+      analysis,
+      editedAudit?.brief ?? generatedBrief,
+      editedAudit?.checklist ?? generatedChecklist,
+    ),
+    [analysis, editedAudit, generatedBrief, generatedChecklist],
   );
+  const replyEvaluationFailures: Array<{
+    id: string;
+    misses: string[];
+    unmatchedProposals: string[];
+  }> = evaluationSummary.replyResolution.failureExamples;
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -184,20 +219,32 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
   }, [aiNotice]);
 
   useEffect(() => {
-    if (playbookOrigin === 'manual') {
-      setAnalysis(recomputeWithPlaybook(
-        baseAnalysis,
-        { id: manualPlaybookId, origin: 'manual', triggers: [], confidence: 'high' },
-      ));
-    } else {
-      const detected = detectPlaybook(baseAnalysis.text, baseAnalysis.projectType);
-      setAnalysis(recomputeWithPlaybook(
-        baseAnalysis,
-        { id: detected.id, origin: 'auto', triggers: detected.triggers, confidence: detected.confidence },
-      ));
-      setManualPlaybookId(detected.id);
-    }
+    const newBase = previousBaseAnalysis.current !== baseAnalysis;
+    previousBaseAnalysis.current = baseAnalysis;
+    const detected = playbookOrigin === 'manual'
+      ? null
+      : detectPlaybook(baseAnalysis.text, baseAnalysis.projectType);
+    const selection = playbookOrigin === 'manual'
+      ? { id: manualPlaybookId, origin: 'manual' as const, triggers: [], confidence: 'high' as const }
+      : {
+          id: detected?.id ?? manualPlaybookId,
+          origin: 'auto' as const,
+          triggers: detected?.triggers ?? [],
+          confidence: detected?.confidence ?? 'none',
+        };
+    if (detected) setManualPlaybookId(detected.id);
+    setAnalysis((current) => recomputeWithPlaybook(newBase ? baseAnalysis : current, selection));
   }, [baseAnalysis, manualPlaybookId, playbookOrigin]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const handler = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [dirty]);
 
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return;
@@ -235,19 +282,34 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
     }
   };
   const onDismissFinding = (findingId: string) => {
-    const next = dismissFinding(analysis, findingId);
+    const next = recomputeWithPlaybook(dismissFinding(analysis, findingId), analysis.playbook);
     setAnalysis(next);
     setAnnouncement('Finding dismissed. Review counts and generated tools updated.');
   };
   const onRestoreFinding = (findingId: string) => {
-    const next = restoreFinding(analysis, findingId);
+    const next = recomputeWithPlaybook(restoreFinding(analysis, findingId), analysis.playbook);
     setAnalysis(next);
     setAnnouncement('Finding restored.');
   };
   const onEditFinding = (findingId: string, label: string, question: string) => {
-    const next = editFinding(analysis, findingId, { label, question });
+    const next = recomputeWithPlaybook(editFinding(analysis, findingId, { label, question }), analysis.playbook);
     setAnalysis(next);
     setAnnouncement('Finding updated. The quote was not changed.');
+  };
+  const onAddUserFinding = () => {
+    const sentence = splitSentences(analysis.text)[userFindingSentence];
+    if (!sentence || !userFindingLabel.trim()) return;
+    const next = recomputeWithPlaybook(addUserFinding(
+      analysis,
+      userFindingStatus,
+      userFindingLabel,
+      sentence.text,
+      sentence.start,
+      sentence.end,
+      userFindingStatus === 'unclear' ? 'What should be confirmed about this detail?' : null,
+    ), analysis.playbook);
+    setAnalysis(next);
+    setAnnouncement('Finding added by you from exact request text.');
   };
   const requestNavigation = (target: 'back' | 'start-over') => {
     if (dirty) {
@@ -266,7 +328,6 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
       dialogRef.current?.close();
       setManualPlaybookId(next);
       setPlaybookOrigin('manual');
-      setDirty(false);
       setAnnouncement(`Project type changed to ${PLAYBOOK_OPTIONS.find((option) => option.id === next)?.label ?? 'General'}.`);
       return;
     }
@@ -495,6 +556,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
           onAnalysisChange={(next) => setAnalysis(next)}
           onApplied={(next) => setAnalysis(next)}
           onAnnounce={setAnnouncement}
+          onDirtyChange={setReplyDirty}
         />
       </section>
 
@@ -507,8 +569,16 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
       >
         <AlignmentPack
           analysis={analysis}
-          onDirtyChange={setDirty}
+          onDirtyChange={setAlignmentDirty}
           onAnnounce={setAnnouncement}
+          evidenceMode={evidenceMode}
+          onEvidenceJump={(findingId) => {
+            setActiveTab('Review');
+            setActiveId(findingId);
+            window.setTimeout(() => {
+              document.getElementById(`finding-${findingId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 0);
+          }}
         />
       </section>
 
@@ -580,6 +650,37 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
             <span className="lg:hidden">Show original request</span>
             <span className="hidden lg:inline">Original request</span>
           </summary>
+          <details className="mt-4 rounded-input border border-brand-line p-3">
+            <summary className="cursor-pointer text-sm font-bold text-brand-indigo">Add a finding from exact text</summary>
+            <div className="mt-3 space-y-3">
+              <label className="block text-xs font-bold">
+                Exact sentence
+                <select
+                  value={userFindingSentence}
+                  onChange={(event) => setUserFindingSentence(Number(event.target.value))}
+                  className="mt-1 min-h-11 w-full rounded-input border border-brand-line bg-white px-3"
+                >
+                  {splitSentences(analysis.text).map((sentence, index) => (
+                    <option key={`${sentence.start}-${sentence.end}`} value={index}>{sentence.text}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-xs font-bold">
+                Status
+                <select value={userFindingStatus} onChange={(event) => setUserFindingStatus(event.target.value as 'confirmed' | 'unclear')} className="mt-1 min-h-11 w-full rounded-input border border-brand-line bg-white px-3">
+                  <option value="confirmed">Confirmed</option>
+                  <option value="unclear">Unclear</option>
+                </select>
+              </label>
+              <label className="block text-xs font-bold">
+                Finding label
+                <input value={userFindingLabel} onChange={(event) => setUserFindingLabel(event.target.value)} maxLength={120} className="mt-1 min-h-11 w-full rounded-input border border-brand-line px-3" />
+              </label>
+              <button type="button" disabled={!userFindingLabel.trim()} onClick={onAddUserFinding} className="min-h-11 rounded-input bg-brand-indigo px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+                Add finding
+              </button>
+            </div>
+          </details>
           <div data-testid="original-text" className="mt-4 whitespace-pre-wrap break-words text-sm leading-7 text-brand-ink">
             {segments.map((segment, index) =>
               segment.status ? (
@@ -650,7 +751,8 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
             <BriefPanel
               generatedBrief={generatedBrief}
               generatedChecklist={generatedChecklist}
-              onDirtyChange={setDirty}
+              onDirtyChange={setBriefDirty}
+              onAuditChange={updateEditedAudit}
               onAnnounce={setAnnouncement}
               evidenceMode={evidenceMode}
               onEvidenceJump={(findingId) => {
@@ -667,6 +769,8 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
               questions={analysis.questions}
               findings={analysis.findings}
               onAnnounce={setAnnouncement}
+              evidenceMode={evidenceMode}
+              onDirtyChange={setQuestionsDirty}
               onJumpToFinding={(findingId) => {
                 setActiveTab('Review');
                 setActiveId(findingId);
@@ -715,35 +819,14 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
                         </section>
                       ))
                     ) : findings.map((finding) => (
-                      <button
-                        type="button"
-                        id={`finding-${finding.id}`}
+                      <FindingCard
                         key={finding.id}
-                        onClick={() => {
-                          scrollToCard(finding.id);
-                          setSelectedGapId(
-                            finding.status === 'unclear' && expectationGaps.some((gap) => gap.findingId === finding.id)
-                              ? finding.id
-                              : null,
-                          );
-                        }}
-                        className={`block w-full text-left rounded-card border p-4 ${activeId === finding.id ? 'border-brand-indigo ring-2 ring-brand-indigo-soft' : 'border-brand-line'} ${status === 'unclear' ? 'bg-unclear-bg' : 'bg-missing-bg'}`}
-                      >
-                        <div className="flex items-center gap-2">
-                          {(() => {
-                            const Icon = statusIcon[status];
-                            return <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />;
-                          })()}
-                          <span className={`text-sm font-bold ${status === 'unclear' ? 'text-unclear-fg' : 'text-missing-fg'}`}>{statusLabel[status]}</span>
-                          <h3 className="font-bold">{finding.label}</h3>
-                        </div>
-                        <blockquote className="mt-3 border-l-2 border-brand-indigo-soft pl-3 text-sm">
-                          {finding.quote ?? copy.missingQuote}
-                        </blockquote>
-                        <p className="mt-2 text-sm text-brand-muted">{finding.reason}</p>
-                        <p className="mt-1 text-xs text-brand-muted">{copy.statusHelp[status]}</p>
-                        {finding.question && <p className="mt-2 text-sm font-semibold">{finding.question}</p>}
-                      </button>
+                        finding={finding}
+                        status={status}
+                        activeId={activeId}
+                        onDismiss={onDismissFinding}
+                        onEdit={onEditFinding}
+                      />
                     ))}
                   </div>
                 </div>
@@ -785,7 +868,39 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
           <div className="rounded-input border border-brand-line p-3"><dt className="text-xs font-bold uppercase text-brand-muted">Confirmed recall</dt><dd className="mt-1 text-lg font-bold">{Math.round(evaluationSummary.heldoutFirstRun.confirmed.recall * 100)}%</dd></div>
         </dl>
         <p className="mt-4 text-sm text-brand-muted">Unclear precision: {Math.round(evaluationSummary.heldoutFirstRun.unclear.precision * 100)}% · Recall: {Math.round(evaluationSummary.heldoutFirstRun.unclear.recall * 100)}%</p>
+        <p className="mt-2 text-sm text-brand-muted">Missing precision: {Math.round(evaluationSummary.heldoutFirstRun.missing.precision * 100)}% · Recall: {Math.round(evaluationSummary.heldoutFirstRun.missing.recall * 100)}%</p>
+        <p className="mt-2 text-sm text-brand-muted">
+          Held-out first run false-confirm: {Math.round(evaluationSummary.heldoutFirstRun.falseConfirmRate * 100)}% · Final: {Math.round(evaluationSummary.heldoutFinal.falseConfirmRate * 100)}%
+        </p>
+        <p className="mt-2 text-sm text-brand-muted">
+          Reply evaluation: {evaluationSummary.replyResolution.available
+            ? `${evaluationSummary.replyResolution.matched}/${evaluationSummary.replyResolution.predicted} proposals matched · ${Math.round(evaluationSummary.replyResolution.precision * 100)}% precision · ${Math.round(evaluationSummary.replyResolution.recall * 100)}% recall · ${Math.round(evaluationSummary.replyResolution.wrongResolutionRate * 100)}% wrong-resolution rate`
+            : 'Not yet measured'}
+        </p>
+        {evaluationSummary.replyResolution.failureExamples.length > 0 && (
+          <div className="mt-3">
+            <h3 className="font-bold">Reply evaluation misses</h3>
+            <ul className="mt-2 list-disc pl-5 text-sm text-brand-muted">
+              {replyEvaluationFailures.map((failure) => (
+                <li key={failure.id}>{failure.id}: unmatched proposals: {failure.unmatchedProposals.join(', ') || 'none'}; missed gold: {failure.misses.join(', ') || 'none'}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {evaluationSummary.failureExamples.length > 0 && (
+          <div className="mt-4">
+            <h3 className="font-bold">Held-out failure examples</h3>
+            <ul className="mt-2 list-disc pl-5 text-sm text-brand-muted">
+              {evaluationSummary.failureExamples.slice(0, 3).map((failure) => (
+                <li key={failure.id}>{failure.id}: missed confirmed: {failure.missedConfirmed.join(', ') || 'none'}; false confirms: {failure.falseConfirms.join(', ') || 'none'}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         <p className="mt-2 text-sm text-brand-muted">Small, synthetic and English-focused: these numbers do not prove accuracy for every language or real client.</p>
+        <a className="mt-3 inline-block min-h-11 rounded-input border border-brand-line px-3 py-2 text-sm font-bold text-brand-indigo" href="https://github.com/lakshmiv3322/BriefReady/blob/main/docs/EVALUATION.md" target="_blank" rel="noreferrer">
+          Read evaluation method
+        </a>
         <div className="mt-5 flex justify-end">
           <button type="button" onClick={() => {
             const dialog = document.getElementById('accuracy-dialog') as HTMLDialogElement | null;
@@ -799,7 +914,14 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
         aria-labelledby="discard-title"
         className="rounded-card border border-brand-line bg-white p-6 text-brand-ink shadow-soft backdrop:bg-brand-ink/40"
       >
-        <h2 id="discard-title" className="text-lg font-bold">You have edits that will be lost. Continue?</h2>
+        <h2 id="discard-title" className="text-lg font-bold">
+          {pendingPlaybookId ? 'Change the project type?' : 'Leave this review and discard its in-memory edits?'}
+        </h2>
+        <p className="mt-2 text-sm text-brand-muted">
+          {pendingPlaybookId
+            ? 'The findings and questions will be recalculated. Current reply and handoff edits are preserved when their items still apply.'
+            : 'Request, reply, and editor changes are not saved after leaving this review.'}
+        </p>
         <div className="mt-5 flex justify-end gap-3">
           <button type="button" onClick={() => { setPendingNavigation(null); setPendingPlaybookId(null); dialogRef.current?.close(); }} className="min-h-11 rounded-input border border-brand-line px-4 py-2 font-bold">Cancel</button>
           <button type="button" onClick={confirmNavigation} className="min-h-11 rounded-input bg-missing-fg px-4 py-2 font-bold text-white">Continue</button>

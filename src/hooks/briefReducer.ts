@@ -7,9 +7,12 @@ export interface BriefEditorState {
   originalBrief: Brief;
   originalChecklist: ChecklistItem[];
   edited: boolean;
+  removedBriefItemIds: string[];
+  removedChecklistItemIds: string[];
 }
 
 export type BriefAction =
+  | { type: 'replace-generated'; brief: Brief; checklist: ChecklistItem[] }
   | { type: 'edit-item'; sectionKey: SectionKey; itemId: string; text: string }
   | { type: 'add-item'; sectionKey: SectionKey }
   | { type: 'remove-item'; sectionKey: SectionKey; itemId: string }
@@ -27,16 +30,89 @@ export function createBriefEditorState(brief: Brief, checklist: ChecklistItem[])
     originalBrief: structuredClone(brief),
     originalChecklist: structuredClone(checklist),
     edited: false,
+    removedBriefItemIds: [],
+    removedChecklistItemIds: [],
   };
 }
 
 export function briefReducer(state: BriefEditorState, action: BriefAction): BriefEditorState {
+  if (action.type === 'replace-generated') {
+    const removedBriefIds = new Set(state.removedBriefItemIds);
+    const removedChecklistIds = new Set(state.removedChecklistItemIds);
+    const preserveBrief = (next: Brief): Brief => ({
+      sections: next.sections.map((section) => {
+        const workingSection = state.brief.sections.find((candidate) => candidate.key === section.key);
+        const originalSection = state.originalBrief.sections.find((candidate) => candidate.key === section.key);
+        const items = section.items
+          .filter((item) => !removedBriefIds.has(item.id))
+          .map((item) => {
+            const previous = workingSection?.items.find((candidate) => candidate.id === item.id);
+            return previous?.userEdited
+              ? {
+                  ...item,
+                  text: previous.text,
+                  userEdited: true,
+                  evidence: [],
+                  tbc: previous.tbc,
+                }
+              : item;
+          });
+        const addedItems = (workingSection?.items ?? [])
+          .filter((item) =>
+            !originalSection?.items.some((original) => original.id === item.id) &&
+            !section.items.some((generated) => generated.id === item.id) &&
+            !removedBriefIds.has(item.id),
+          );
+        return { ...section, items: [...items, ...addedItems] };
+      }),
+    });
+    const preserveChecklist = (next: ChecklistItem[]): ChecklistItem[] => {
+      const items = next
+        .filter((item) => !removedChecklistIds.has(item.id))
+        .map((item) => {
+          const previous = state.checklist.find((candidate) => candidate.id === item.id);
+          const original = state.originalChecklist.find((candidate) => candidate.id === item.id);
+          if (!previous || !original) return item;
+          if (previous.userEdited) {
+            return {
+              ...item,
+              text: previous.text,
+              userEdited: true,
+              evidence: [],
+              checked: previous.checked,
+            };
+          }
+          return previous.checked !== original.checked
+            ? {
+                ...item,
+                checked: previous.checked,
+              }
+            : item;
+        });
+      const addedItems = state.checklist.filter((item) =>
+        !state.originalChecklist.some((original) => original.id === item.id) &&
+        !next.some((generated) => generated.id === item.id) &&
+        !removedChecklistIds.has(item.id),
+      );
+      return [...items, ...addedItems];
+    };
+    return {
+      ...state,
+      brief: preserveBrief(action.brief),
+      checklist: preserveChecklist(action.checklist),
+      originalBrief: structuredClone(action.brief),
+      originalChecklist: structuredClone(action.checklist),
+      edited: state.edited,
+    };
+  }
   if (action.type === 'reset-all') {
     return {
       ...state,
       brief: structuredClone(state.originalBrief),
       checklist: structuredClone(state.originalChecklist),
       edited: false,
+      removedBriefItemIds: [],
+      removedChecklistItemIds: [],
     };
   }
 
@@ -52,11 +128,16 @@ export function briefReducer(state: BriefEditorState, action: BriefAction): Brie
             changed = true;
             const normalText = action.text.trim();
             const isTbc = item.tbc && normalText !== '' && normalText !== TBC;
+            const original = state.originalBrief.sections
+              .find((candidate) => candidate.key === section.key)
+              ?.items.find((candidate) => candidate.id === item.id);
+            const matchesGenerated = original?.text === action.text;
             return {
               ...item,
               text: action.text,
               tbc: isTbc ? false : item.tbc,
-              evidence: isTbc ? [] : item.evidence,
+              evidence: matchesGenerated ? original?.evidence ?? [] : [],
+              userEdited: matchesGenerated ? original?.userEdited : true,
             };
           }),
         };
@@ -78,6 +159,7 @@ export function briefReducer(state: BriefEditorState, action: BriefAction): Brie
                   text: '',
                   evidence: [],
                   tbc: false,
+                  userEdited: true,
                 },
               ],
             }
@@ -98,7 +180,17 @@ export function briefReducer(state: BriefEditorState, action: BriefAction): Brie
           : section,
       ),
     };
-    return { ...state, brief, edited: true };
+    const isGeneratedItem = state.originalBrief.sections.some((section) =>
+      section.items.some((item) => item.id === action.itemId),
+    );
+    return {
+      ...state,
+      brief,
+      edited: true,
+      removedBriefItemIds: isGeneratedItem
+        ? [...new Set([...state.removedBriefItemIds, action.itemId])]
+        : state.removedBriefItemIds,
+    };
   }
 
   if (action.type === 'reset-item') {
@@ -139,12 +231,21 @@ export function briefReducer(state: BriefEditorState, action: BriefAction): Brie
   }
 
   if (action.type === 'edit-checklist') {
+    const checklist = state.checklist.map((item) => {
+      if (item.id !== action.itemId) return item;
+      const original = state.originalChecklist.find((candidate) => candidate.id === item.id);
+      const matchesGenerated = original?.text === action.text;
+      return {
+        ...item,
+        text: action.text,
+        evidence: matchesGenerated ? original?.evidence ?? [] : [],
+        userEdited: matchesGenerated ? original?.userEdited : true,
+      };
+    });
     return {
       ...state,
       edited: true,
-      checklist: state.checklist.map((item) =>
-        item.id === action.itemId ? { ...item, text: action.text } : item,
-      ),
+      checklist,
     };
   }
 
@@ -160,14 +261,19 @@ export function briefReducer(state: BriefEditorState, action: BriefAction): Brie
           checked: false,
           kind: action.kind,
           evidence: [],
+          userEdited: true,
         },
       ],
     };
   }
 
+  const isGeneratedItem = state.originalChecklist.some((item) => item.id === action.itemId);
   return {
     ...state,
     edited: true,
     checklist: state.checklist.filter((item) => item.id !== action.itemId),
+    removedChecklistItemIds: isGeneratedItem
+      ? [...new Set([...state.removedChecklistItemIds, action.itemId])]
+      : state.removedChecklistItemIds,
   };
 }

@@ -89,6 +89,12 @@ test('smoke review, brief, questions, and copy', async ({ page, context }) => {
 
   await page.getByRole('tab', { name: 'Brief & handoff' }).click();
   await page.getByLabel('Pages or screens item 1').fill('Home and Contact');
+  const warnsBeforeLeaving = await page.evaluate(() => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  expect(warnsBeforeLeaving).toBe(true);
   await page.getByRole('button', { name: 'Copy brief' }).click();
   await expect(page.getByText('Copied to clipboard.', { exact: true }).last()).toBeVisible();
 
@@ -126,6 +132,32 @@ test('smoke review, brief, questions, and copy', async ({ page, context }) => {
   expect(issues).toEqual([]);
 });
 
+test('browser back warns before discarding edits and forward restores a clean input screen', async ({ page }) => {
+  await page.goto('about:blank');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Vague: Bakery website' }).click();
+  await page.getByRole('button', { name: 'Review request' }).click();
+  await page.getByRole('tab', { name: 'Brief & handoff' }).click();
+  await page.getByLabel('Pages or screens item 1').fill('Edited pages');
+
+  const firstDialogPromise = page.waitForEvent('dialog');
+  await page.evaluate(() => window.history.back());
+  const firstDialog = await firstDialogPromise;
+  expect(firstDialog.type()).toBe('beforeunload');
+  await firstDialog.dismiss();
+  await expect(page.getByLabel('Pages or screens item 1')).toHaveValue('Edited pages');
+
+  const secondDialogPromise = page.waitForEvent('dialog');
+  await page.evaluate(() => window.history.back());
+  const secondDialog = await secondDialogPromise;
+  expect(secondDialog.type()).toBe('beforeunload');
+  await secondDialog.accept();
+  await expect.poll(() => page.url()).toBe('about:blank');
+
+  await page.evaluate(() => window.history.forward());
+  await expect(page.getByLabel('Client request')).toBeVisible();
+});
+
 test('narrow viewport and tabs remain usable', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/');
@@ -150,4 +182,47 @@ test('narrow viewport and tabs remain usable', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('tab', { name: 'Brief & handoff' })).toHaveAttribute('aria-selected', 'true');
+});
+
+test('reply loop accepts multiple replies and undo keeps the previous accepted reply', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Client request').fill(
+    'We need a modern website for a bakery. The deadline is ASAP and the budget is flexible.',
+  );
+  await page.getByRole('button', { name: 'Review request' }).click();
+  await page.getByRole('tab', { name: 'Client reply' }).click();
+
+  await page.getByRole('textbox', { name: 'Client reply' }).fill('The fixed deadline is 20 November 2027.');
+  await page.getByRole('button', { name: 'Review reply' }).click();
+  await page.getByRole('button', { name: 'Accept all clear answers' }).click();
+  await page.getByRole('button', { name: 'Apply accepted changes' }).click();
+  await expect(page.getByRole('heading', { name: 'Before / after brief' })).toBeVisible();
+
+  await page.getByLabel('Project type', { exact: true }).selectOption('ecommerce');
+  await expect(page.getByRole('dialog')).toContainText('Change the project type?');
+  await page.getByRole('dialog').getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('tab', { name: 'Client reply' })).toHaveAttribute('aria-selected', 'true');
+
+  await page.getByRole('button', { name: 'Add another reply' }).click();
+  await page.getByRole('textbox', { name: 'Client reply' }).fill('Please include 6 pages: Home, About, Contact, Menu, Orders, and Gallery.');
+  await page.getByRole('button', { name: 'Review reply' }).click();
+  await page.getByRole('button', { name: 'Accept all clear answers' }).click();
+  await page.getByRole('button', { name: 'Apply accepted changes' }).click();
+  await page.getByRole('button', { name: 'Undo latest applied reply' }).click();
+
+  await page.getByRole('button', { name: 'Add another reply' }).click();
+  await page.getByRole('textbox', { name: 'Client reply' }).fill('We can invest eighty thousand dollars.');
+  await page.getByRole('button', { name: 'Review reply' }).click();
+  await page.getByLabel('Sentence to link').selectOption({ index: 1 });
+  const budgetQuestion = page.getByLabel('Open question').locator('option').filter({ hasText: /budget/i }).first();
+  const budgetQuestionId = await budgetQuestion.getAttribute('value');
+  if (!budgetQuestionId) throw new Error('Expected an open budget question');
+  await page.getByLabel('Open question').selectOption(budgetQuestionId);
+  await page.getByRole('button', { name: 'Link to a question' }).click();
+  await page.getByRole('button', { name: 'Accept all clear answers' }).click();
+  await page.getByRole('button', { name: 'Apply accepted changes' }).click();
+  await page.getByRole('button', { name: 'Undo latest applied reply' }).click();
+
+  await page.getByRole('tab', { name: 'Brief & handoff' }).click();
+  await expect(page.getByLabel('Timeline item 1')).toHaveValue('20 November 2027');
 });

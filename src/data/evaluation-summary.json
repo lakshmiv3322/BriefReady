@@ -1,10 +1,11 @@
 {
-  "generatedAt": "2026-12-18",
+  "generatedAt": "2026-12-19",
   "falseConfirmThreshold": 0.24,
   "methodology": {
     "quoteValidity": "Exact substring and offsets checked against the source text.",
     "statusMatch": "Status equal; missing matches equal decision; quoted findings overlap at least 50% of the shorter span.",
-    "falseConfirmRate": "Confirmed predictions without a matching gold Confirmed finding divided by predicted Confirmed findings."
+    "falseConfirmRate": "Confirmed predictions without a matching gold Confirmed finding divided by predicted Confirmed findings.",
+    "replyResolution": "Reply proposals match gold status, decision and exact quoted text; unmatched predictions count as incorrect."
   },
   "dev": {
     "caseCount": 30,
@@ -101,8 +102,15 @@
   },
   "heldoutFixedCases": [],
   "replyResolution": {
-    "available": false,
-    "wrongResolutionRate": null
+    "available": true,
+    "caseCount": 10,
+    "predicted": 18,
+    "expected": 18,
+    "matched": 18,
+    "precision": 1,
+    "recall": 1,
+    "wrongResolutionRate": 0,
+    "failureExamples": []
   },
   "failureExamples": [
     {

@@ -111,7 +111,7 @@ export function recomputeWithPlaybook(analysis: Analysis, selection: PlaybookSel
   );
   const existingDecisions = new Set<DecisionId>(
     baseFindings
-      .filter((finding) => finding.state === 'active')
+      .filter((finding) => finding.state === 'active' || finding.state === 'dismissed')
       .map((finding) => finding.decision)
       .filter((decision): decision is DecisionId => decision !== null),
   );

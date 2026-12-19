@@ -8,6 +8,7 @@ export interface BriefItem {
   text: string;
   evidence: Evidence[];
   tbc: boolean;
+  userEdited?: boolean;
 }
 
 export type SectionKey =
@@ -38,6 +39,7 @@ export interface ChecklistItem {
   checked: boolean;
   kind: 'deliverable' | 'client' | 'confirm';
   evidence: Evidence[];
+  userEdited?: boolean;
 }
 
 const sectionTitles: Record<SectionKey, string> = {

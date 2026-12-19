@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { analyzeRules } from '../../src/core/analyze.js';
@@ -82,6 +82,35 @@ describe('QuestionsPanel', () => {
       />,
     );
     expect(screen.getByText(/Nothing to ask/)).toBeInTheDocument();
+  });
+
+  it('removes answered questions after analysis changes while retaining the remaining order', async () => {
+    const first = REQUEST_SAMPLES[0];
+    if (!first) throw new Error('Missing sample');
+    const analysis = analyzeRules(first.text);
+    const initialQuestion = analysis.questions[0];
+    const removedQuestion = analysis.questions[1];
+    const nextQuestion = analysis.questions[2];
+    if (!initialQuestion || !removedQuestion || !nextQuestion) throw new Error('Expected multiple questions');
+    const view = render(
+      <QuestionsPanel
+        questions={analysis.questions}
+        findings={analysis.findings}
+        onJumpToFinding={vi.fn()}
+        onAnnounce={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText('Question 1'), { target: { value: 'My edited first question' } });
+    view.rerender(
+      <QuestionsPanel
+        questions={analysis.questions.filter((question) => question.id !== removedQuestion.id)}
+        findings={analysis.findings}
+        onJumpToFinding={vi.fn()}
+        onAnnounce={vi.fn()}
+      />,
+    );
+    await waitFor(() => expect(screen.getByLabelText('Question 1')).toHaveValue('My edited first question'));
+    expect(screen.getByLabelText('Question 2')).toHaveValue(nextQuestion.text);
   });
 
   it('composes a selected-question message in three honest templates', async () => {
