@@ -21,10 +21,11 @@ Latest verification:
 | -------------------------------------------- | ------------------------------------------------------------------ |
 | ESLint                                       | Pass                                                               |
 | TypeScript app and NodeNext server checks    | Pass                                                               |
-| Vitest                                       | 32 files, 188 tests passed                                         |
+| Vitest                                       | 36 files, 241 tests passed                                         |
 | Production build                             | Pass                                                               |
 | Production output secret scan                | Pass; 11 files scanned                                             |
-| Playwright Chromium                          | 9 smoke tests passed in three sequential runs                      |
+| Playwright Chromium                          | 12 smoke/axe tests passed                                         |
+| JavaScript bundle                            | 148.88 kB gzip; 518.78 kB uncompressed                             |
 | Built app under the configured CSP           | Pass; review flow, local font loading, and browser console checked |
 | Vite preview `/api/analyze` with AI disabled | HTTP 200, `DISABLED` JSON response                                 |
 | Current public `/api/analyze`                | Synthetic POST returned HTTP 200 with provider `gemini`; this does not prove the latest workspace changes are deployed |

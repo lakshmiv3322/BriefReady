@@ -38,6 +38,20 @@ That response means the optional server-side model provider is disabled; the web
 
 ## Pre-submission checklist
 
+## Verification for the current workspace
+
+- Current commit: `9eb9c2a298a038f19a943b15f08c4803aa863f78`
+- `npm run verify:docs`: passed; 7 required documents scanned.
+- `npm run check`: passed; 36 files and 241 unit tests passed, production build passed, bundle gzip 148.88 kB, and 17 build-output files passed the secret scan.
+- `npm run test:e2e`: passed; 12 Chromium smoke/axe tests.
+- `npm audit --omit=dev`: passed; 0 vulnerabilities.
+
+## Confirm after you push and deploy
+
+- [ ] Open the fresh Vercel Production URL and confirm this committed SHA is identified by the deployment.
+- [ ] Repeat `/`, `/app`, `/accuracy`, `/privacy`, and a synthetic `/api/analyze` request against the Production URL.
+- [ ] Confirm the browser console is clean and report the final URL only after these checks pass.
+
 - [ ] Open the Production URL in a private/incognito window.
 - [ ] Use the four quick-test cards to run the bakery, detailed, tricky, and prompt-injection samples; verify the input fills without an automatic review.
 - [ ] Review the kickoff verdict and use the Expectation Gap and Scope Risks shortcuts before moving to the other tabs.

@@ -4,7 +4,7 @@
 |---|---|
 | Three improvements delivered | Project playbooks; client reply loop; evidence/evaluation mode |
 | Completeness | Rules-only workflow plus playbooks/replies/tools; README and submission facts |
-| Reliability | 179 unit tests, 7 Chromium journeys, stale-AI protection and AI-fallback coverage |
+| Reliability | 241 unit tests across 36 files and 12 Chromium journeys, stale-AI protection and AI-fallback coverage |
 | Usability | Four-step journey, compact status strip, grouped findings, evidence controls |
 | Documentation and roadmap | README, Architecture, Testing, Evaluation, Roadmap and Round 3 submission docs |
 | No account requirement | README explicitly states no login/demo account is required |

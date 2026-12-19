@@ -30,8 +30,15 @@ In about 3 minutes:
 ![Request review with the original wording and confirmed findings](./docs/screenshots/request-review.png)
 
 ### Alignment Pack
-
 ![Editable Alignment Pack with project summary and confirmed scope](./docs/screenshots/alignment-pack.png)
+
+### Client reply with source labels
+
+![Before and after brief after applying a source-labelled client reply](./docs/screenshots/client-reply.png)
+
+### Evidence mode
+
+![Evidence mode showing exact quote support in questions](./docs/screenshots/evidence-mode.png)
 
 ## What works today
 
@@ -60,6 +67,7 @@ In about 3 minutes:
 - Toggle Evidence mode and open measured, held-out evaluation results in the app.
 - Dismiss or edit finding labels/questions, restore dismissed findings and keep exact quotes immutable.
 - Use the guided Review → Questions → Client reply → Brief & handoff flow.
+- Save or open a complete `.briefready.json` session explicitly: **Save .json** downloads the versioned session file, and **Open .json** imports it through a file picker after Zod validation. These operations are user-owned local files; no server-side session storage is used.
 
 ## Run locally
 
@@ -180,9 +188,12 @@ For details, see [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
 
 Latest verification:
 
-- `npm run check`: passed; 32 unit-test files and 179 tests passed, TypeScript and ESLint passed, production build completed, and 11 output files passed the secret scan.
-- `npm run test:e2e`: passed; 7 Chromium smoke tests, including the landing example, prompt-injection quick test, hostile text/AI fallback, scope-risk and kickoff shortcuts, reduced-motion behavior, editing/copy actions, and responsive/keyboard checks.
-- `npm run eval`: passed; 30 development cases and 12 held-out synthetic cases. Held-out quote validity 100%, false-confirm rate 23.1%, unsupported brief lines 0.
+- `npm run verify:docs`: passed; documentation link check scanned 7 required documents.
+- `npm run check`: passed; 36 unit-test files and 241 tests passed, TypeScript and ESLint passed, production build completed, and 17 output files passed the secret scan.
+- `npm run test:e2e`: passed; 12 Chromium tests.
+- Bundle: 148.88 kB gzip for the JavaScript bundle (under 165 kB); Vite also reports a 518.78 kB uncompressed chunk warning.
+- Evaluation summary: 50 development and 24 held-out synthetic request cases, plus 16 paired reply cases. Held-out false-confirm rate 0.0%; confirmed recall 55.6%; unclear F1 66.7%; missing F1 3.8%; reply precision 67.9%; reply recall 46.3%. These are synthetic-team measurements, not real-world accuracy guarantees.
+- `npm audit --omit=dev`: passed; 0 vulnerabilities.
 - Production preview API: returned HTTP 200 with `{"ok":false,"code":"DISABLED"}` when AI was unconfigured.
 - Browser smoke under the configured Content Security Policy: app and local fonts loaded, review completed, with no browser console or page errors.
 
@@ -196,8 +207,6 @@ The ErrorBoundary unit test intentionally triggers and captures a simulated Reac
 - The rate limiter is best-effort, in-memory, and per server instance; it is not a distributed quota.
 - Edits and pasted requests are in memory for the current page session only. There are no accounts, database, integrations, or automatic client messages.
 - This is a draft brief, not a contract, estimate, or substitute for client approval.
-- Reply manual sentence linking and manual text-selection/add-finding are stretch items, not shipped features.
-- Brief/editor edits are not yet re-applied automatically after every reply or playbook recomputation.
 
 ## Licence
 
