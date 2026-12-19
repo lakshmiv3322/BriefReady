@@ -18,9 +18,10 @@ interface Props {
   onUseAiChange?: (value: boolean) => void;
   onSaveSession?: () => void;
   onOpenSession?: (file: File) => void;
+  mainContentId?: string;
 }
 
-export function InputScreen({ text, onTextChange, onClear, onReview, onError, useAi = true, onUseAiChange, onSaveSession, onOpenSession }: Props) {
+export function InputScreen({ text, onTextChange, onClear, onReview, onError, useAi = true, onUseAiChange, onSaveSession, onOpenSession, mainContentId = 'main-content' }: Props) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const featuredSamples = [
@@ -55,8 +56,8 @@ export function InputScreen({ text, onTextChange, onClear, onReview, onError, us
   };
 
   return (
-    <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
-      <div className="mx-auto max-w-5xl">
+    <main id={mainContentId} className="mx-auto w-full max-w-landing flex-1 px-4 py-10 sm:px-6 sm:py-14">
+      <div className="mx-auto max-w-landing">
         <LandingHero
           onTryExample={() => {
             onTextChange(REQUEST_SAMPLES[0].text);
@@ -65,10 +66,10 @@ export function InputScreen({ text, onTextChange, onClear, onReview, onError, us
         />
         <div className="mx-auto max-w-3xl">
           <h2 className="text-2xl font-bold tracking-tight text-brand-ink sm:text-3xl">{copy.inputHeading}</h2>
-          <p className="mt-3 text-brand-muted">{copy.inputHelper}</p>
+          <p className="mt-3 max-w-reading text-brand-muted">{copy.inputHelper}</p>
 
           <div className="mt-8">
-            <div className="mb-2 rounded-lg bg-unclear-bg px-3 py-2 text-sm text-brand-ink">
+            <div className="mb-2 rounded-input bg-unclear-bg px-3 py-2 text-sm text-brand-ink">
               <strong>Privacy:</strong> {copy.privacy}
             </div>
             <div aria-label="Sample request guide" className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

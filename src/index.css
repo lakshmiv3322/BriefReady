@@ -1,8 +1,49 @@
 @import '@fontsource-variable/inter';
+@import '@fontsource-variable/source-serif-4';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --color-paper: #faf9f6;
+  --color-white: #ffffff;
+  --color-ink: #0f1b3d;
+  --color-heading: #14181f;
+  --color-muted: #475569;
+  --color-indigo: #4338ca;
+  --color-line: #e7e5e4;
+  --color-confirmed: #166534;
+  --color-confirmed-bg: #dcfce7;
+  --color-unclear: #92400e;
+  --color-unclear-bg: #fef3c7;
+  --color-missing: #b91c1c;
+  --color-missing-bg: #fee2e2;
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --space-7: 56px;
+  --space-8: 64px;
+  --font-size-12: 12px;
+  --font-size-14: 14px;
+  --font-size-16: 16px;
+  --font-size-18: 18px;
+  --font-size-24: 24px;
+  --font-size-32: 32px;
+  --font-size-48: 48px;
+  --font-size-64: 64px;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --elevation-1: 0 1px 3px rgb(15 27 61 / 6%);
+  --elevation-2: 0 12px 32px rgb(15 27 61 / 12%);
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+}
 
 @layer base {
   body {
@@ -12,6 +53,23 @@
   :focus-visible {
     @apply outline-none ring-2 ring-brand-indigo ring-offset-2;
   }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: pretty;
+  }
+}
+
+.rounded-pill {
+  border-radius: var(--radius-control);
+}
+
+.landing-hero,
+.rounded-card,
+.rounded-input {
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--motion-ease);
 }
 
 @keyframes landing-message-reveal {

@@ -27,6 +27,10 @@ interface Props {
   aiState?: 'idle' | 'running' | 'done';
   aiNotice?: string | null;
   onSkipAi?: () => void;
+  onAnalysisChange?: (analysis: Analysis) => void;
+  onPlaybookChange?: (playbook: Analysis['playbook']) => void;
+  onDirtyChange?: (dirty: boolean) => void;
+  mainContentId?: string;
 }
 
 interface Segment {
@@ -160,7 +164,7 @@ function FindingCard({
   );
 }
 
-export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiState = 'idle', aiNotice, onSkipAi }: Props) {
+export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiState = 'idle', aiNotice, onSkipAi, onAnalysisChange, onPlaybookChange, onDirtyChange, mainContentId = 'main-content' }: Props) {
   const initialDetection = detectPlaybook(baseAnalysis.text, baseAnalysis.projectType);
   const [manualPlaybookId, setManualPlaybookId] = useState<PlaybookId>(initialDetection.id);
   const [playbookOrigin, setPlaybookOrigin] = useState<'auto' | 'manual'>('auto');
@@ -213,6 +217,10 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
   const updateEditedAudit = useCallback((brief: Brief, checklist: ChecklistItem[]) => {
     setEditedAudit({ brief, checklist });
   }, []);
+  const commitAnalysis = useCallback((next: Analysis) => {
+    setAnalysis(next);
+    onAnalysisChange?.(next);
+  }, [onAnalysisChange]);
   const evidenceAudit = useMemo(
     () => auditBrief(
       analysis,
@@ -261,7 +269,8 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
         };
     if (detected) setManualPlaybookId(detected.id);
     setAnalysis((current) => recomputeWithPlaybook(newBase ? baseAnalysis : current, selection));
-  }, [baseAnalysis, manualPlaybookId, playbookOrigin]);
+    onPlaybookChange?.(selection);
+  }, [baseAnalysis, manualPlaybookId, onPlaybookChange, playbookOrigin]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -274,6 +283,10 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
   }, [dirty]);
 
   useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
+
+  useEffect(() => {
     if (typeof window.matchMedia !== 'function') return;
     const media = window.matchMedia('(min-width: 1024px)');
     const updateViewport = () => setIsDesktop(media.matches);
@@ -284,7 +297,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
 
   if (!analysis.isProjectRequest) {
     return (
-      <main id="main-content" className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
+      <main id={mainContentId} className="mx-auto w-full max-w-3xl flex-1 px-4 py-12">
         <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-bold">This doesn&apos;t look like a project request yet</h1>
         <p className="mt-4 text-brand-muted">Paste a message that says what the client wants built or made.</p>
         <button type="button" onClick={onBack} className="mt-6 min-h-11 rounded-input bg-brand-indigo px-5 py-3 font-bold text-white">Back to input</button>
@@ -310,17 +323,17 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
   };
   const onDismissFinding = (findingId: string) => {
     const next = recomputeWithPlaybook(dismissFinding(analysis, findingId), analysis.playbook);
-    setAnalysis(next);
+    commitAnalysis(next);
     setAnnouncement('Finding dismissed. Review counts and generated tools updated.');
   };
   const onRestoreFinding = (findingId: string) => {
     const next = recomputeWithPlaybook(restoreFinding(analysis, findingId), analysis.playbook);
-    setAnalysis(next);
+    commitAnalysis(next);
     setAnnouncement('Finding restored.');
   };
   const onEditFinding = (findingId: string, label: string, question: string) => {
     const next = recomputeWithPlaybook(editFinding(analysis, findingId, { label, question }), analysis.playbook);
-    setAnalysis(next);
+    commitAnalysis(next);
     setAnnouncement('Finding updated. The quote was not changed.');
   };
   const onAddUserFinding = () => {
@@ -337,7 +350,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
       userFindingCategory,
       userFindingDecision,
     ), analysis.playbook);
-    setAnalysis(next);
+    commitAnalysis(next);
     setAnnouncement('Finding added by you from exact request text.');
   };
   const requestNavigation = (target: 'back' | 'start-over') => {
@@ -357,6 +370,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
       dialogRef.current?.close();
       setManualPlaybookId(next);
       setPlaybookOrigin('manual');
+      commitAnalysis(recomputeWithPlaybook(analysis, { id: next, origin: 'manual', triggers: [], confidence: 'high' }));
       setAnnouncement(`Project type changed to ${PLAYBOOK_OPTIONS.find((option) => option.id === next)?.label ?? 'General'}.`);
       return;
     }
@@ -375,13 +389,14 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
     }
     setManualPlaybookId(next);
     setPlaybookOrigin('manual');
+    commitAnalysis(recomputeWithPlaybook(analysis, { id: next, origin: 'manual', triggers: [], confidence: 'high' }));
     setAnnouncement(`Project type changed to ${PLAYBOOK_OPTIONS.find((option) => option.id === next)?.label ?? 'General'}.`);
   };
 
   return (
     <main
-      id="main-content"
-      className={`mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8 ${activeTab === 'Alignment Pack' ? 'alignment-pack-print-mode' : ''}`}
+      id={mainContentId}
+      className={`mx-auto w-full max-w-app flex-1 px-4 py-8 sm:px-6 lg:px-8 ${activeTab === 'Alignment Pack' ? 'alignment-pack-print-mode' : ''}`}
     >
       <section aria-label="Project status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-card border border-brand-line bg-unclear-bg px-4 py-3 text-sm text-brand-ink">
         <p className="font-bold">
@@ -595,7 +610,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
                 tabRefs.current[next]?.focus();
               }
             }}
-            className={`min-h-11 flex-1 rounded-lg px-3 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 ${activeTab === tab ? 'bg-brand-indigo text-white' : 'text-brand-muted'}`}
+            className={`min-h-11 flex-1 rounded-input px-3 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 ${activeTab === tab ? 'bg-brand-indigo text-white' : 'text-brand-muted'}`}
           >
             {tab}
           </button>
@@ -610,7 +625,9 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
       >
         <ClientReply
           analysis={analysis}
-          onAnalysisChange={(next) => setAnalysis(next)}
+          onAnalysisChange={(next) => {
+            commitAnalysis(next);
+          }}
           onApplied={() => undefined}
           onAnnounce={setAnnouncement}
           onDirtyChange={setReplyDirty}
@@ -695,12 +712,12 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
                 decision: null,
                 findingIds: [],
               };
-              setAnalysis((current) => ({
-                ...current,
-                questions: [...current.questions, nextQuestion]
+              commitAnalysis({
+                ...analysis,
+                questions: [...analysis.questions, nextQuestion]
                   .filter((candidate, index, all) => all.findIndex((item) => item.text === candidate.text) === index)
                   .sort((a, b) => b.score - a.score || a.text.localeCompare(b.text)),
-              }));
+              });
             }
             setActiveTab('Questions');
           }}
