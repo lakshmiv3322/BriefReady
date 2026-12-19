@@ -50,32 +50,26 @@ describe('InputScreen', () => {
     setup();
     expect(screen.getByText(/Optional: this sends the request to the AI provider/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Vague.*Bakery website/ }));
-    expect(screen.getByText('Vague')).toBeInTheDocument();
-    expect(screen.getByText('Detailed')).toBeInTheDocument();
-    expect(screen.getByText('Tricky')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Prompt injection: Prompt injection' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Detailed: Detailed portfolio/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Tricky: Reference app/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Prompt injection: Prompt injection/ })).toBeInTheDocument();
   });
 
   it('loads the prompt-injection sample without starting the review', async () => {
     const user = userEvent.setup();
     const { onTextChange, onReview } = setup();
-    await user.click(screen.getByRole('button', { name: 'Prompt injection: Prompt injection' }));
+    await user.click(screen.getByRole('button', { name: /^Prompt injection: Prompt injection/ }));
     expect(onTextChange).toHaveBeenCalledWith(REQUEST_SAMPLES[4].text);
     expect(onReview).not.toHaveBeenCalled();
   });
 
-  it('fills the bakery example without starting a review and supports skipping and replaying the animation', async () => {
+  it('fills the bakery example without starting a review', async () => {
     const user = userEvent.setup();
     const { onTextChange, onReview } = setup();
 
-    await user.click(screen.getByRole('button', { name: 'Try bakery example' }));
+    await user.click(screen.getByRole('button', { name: /^Vague: Bakery website/ }));
     expect(onTextChange).toHaveBeenCalledWith(REQUEST_SAMPLES[0].text);
     expect(onReview).not.toHaveBeenCalled();
-
-    await user.click(screen.getByRole('button', { name: 'Skip animation' }));
-    expect(screen.queryByRole('button', { name: 'Skip animation' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Replay' }));
-    expect(screen.getByRole('button', { name: 'Skip animation' })).toBeInTheDocument();
   });
 
   it('shows over-limit feedback', () => {

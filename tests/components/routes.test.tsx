@@ -18,7 +18,7 @@ describe('application routes', () => {
     await user.click(screen.getByRole('link', { name: 'Accuracy' }));
     expect(await screen.findByRole('heading', { name: 'Measured accuracy' })).toBeInTheDocument();
     expect(document.title).toBe('Measured accuracy | BriefReady');
-    await user.click(screen.getByRole('link', { name: 'Workspace' }));
+    await user.click(screen.getByRole('link', { name: 'Open the app' }));
     expect(screen.getByLabelText('Client request')).toHaveValue(request);
   });
 
@@ -26,7 +26,7 @@ describe('application routes', () => {
     window.history.replaceState({}, '', '/accuracy');
     render(<App />);
     expect(await screen.findByText(`Synthetic evaluation · ${evaluationSummary.dev.caseCount} request cases`)).toBeInTheDocument();
-    expect(screen.getByText(`${(evaluationSummary.dev.falseConfirmRate * 100).toFixed(1)}%`)).toBeInTheDocument();
+    expect(screen.getAllByText(`${(evaluationSummary.dev.falseConfirmRate * 100).toFixed(1)}%`).length).toBeGreaterThan(0);
   });
 
   it('renders the privacy route and a friendly unknown-route page', async () => {

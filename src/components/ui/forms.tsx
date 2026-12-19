@@ -1,4 +1,4 @@
-import { cloneElement, type InputHTMLAttributes, type ReactElement, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { cloneElement, forwardRef, type InputHTMLAttributes, type ReactElement, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 
 interface FieldControlProps {
   id?: string;
@@ -38,9 +38,9 @@ export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`${fieldClass} ${props.className ?? ''}`} />;
 }
 
-export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea {...props} className={`min-h-28 w-full rounded-input border border-brand-line bg-white px-3 py-2 text-brand-ink placeholder:text-brand-muted focus-visible:ring-2 focus-visible:ring-brand-indigo ${props.className ?? ''}`} />;
-}
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea(props, ref) {
+  return <textarea {...props} ref={ref} className={`min-h-28 w-full rounded-input border border-brand-line bg-white px-3 py-2 text-brand-ink placeholder:text-brand-muted focus-visible:ring-2 focus-visible:ring-brand-indigo ${props.className ?? ''}`} />;
+});
 
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
   return <select {...props} className={`${fieldClass} ${props.className ?? ''}`} />;

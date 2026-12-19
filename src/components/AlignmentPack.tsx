@@ -121,14 +121,14 @@ export function AlignmentPack({ analysis, onDirtyChange, onAnnounce, evidenceMod
 
   return (
     <div className="alignment-pack-root space-y-6">
-      <header className="alignment-pack-heading rounded-card bg-brand-ink p-6 text-white shadow-soft sm:p-8">
-        <p className="text-xs font-bold uppercase tracking-widest text-brand-indigo-soft">BriefReady · Client handoff</p>
+      <header className="alignment-pack-heading border-l-4 border-brand-indigo bg-white px-5 py-4 text-brand-ink sm:px-7">
+        <p className="text-sm font-bold text-brand-indigo">BriefReady · Client handoff</p>
         <EditableText
           ariaLabel={uiCopy.alignmentPack.editTitle}
           value={pack.title}
           onChange={(title) => setPack((current) => ({ ...current, title }))}
         />
-        <p className="mt-3 max-w-2xl text-sm text-white/90">{uiCopy.alignmentPack.intro}</p>
+        <p className="mt-3 max-w-2xl text-sm text-brand-muted">{uiCopy.alignmentPack.intro}</p>
       </header>
 
       <div className="alignment-pack-toolbar flex flex-wrap items-center gap-3">
@@ -150,9 +150,9 @@ export function AlignmentPack({ analysis, onDirtyChange, onAnnounce, evidenceMod
       </div>
       {notice && <p className="text-sm font-semibold text-brand-muted">{notice}</p>}
 
-      <article className="alignment-pack-preview space-y-5 rounded-card border border-brand-line bg-white p-5 shadow-soft sm:p-8">
+      <article className="alignment-pack-preview space-y-5">
         <section className="alignment-pack-card border-b border-brand-line pb-5">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-brand-muted">{uiCopy.alignmentPack.projectSummary}</h2>
+          <h2 className="text-base font-bold text-brand-ink">{uiCopy.alignmentPack.projectSummary}</h2>
           <div className="mt-3">
             <EditableText
               ariaLabel={uiCopy.alignmentPack.editSummary}
@@ -163,7 +163,7 @@ export function AlignmentPack({ analysis, onDirtyChange, onAnnounce, evidenceMod
         </section>
 
         <section className="alignment-pack-card border-b border-brand-line pb-5">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-brand-muted">{uiCopy.alignmentPack.confirmedScope}</h2>
+          <h2 className="text-base font-bold text-brand-ink">{uiCopy.alignmentPack.confirmedScope}</h2>
           {pack.scope.length === 0 ? (
             <p className="mt-3 text-sm text-brand-muted">{uiCopy.alignmentPack.emptyScope}</p>
           ) : pack.scope.map((section) => (
@@ -191,13 +191,13 @@ export function AlignmentPack({ analysis, onDirtyChange, onAnnounce, evidenceMod
         </section>
 
         <section className="alignment-pack-card border-b border-brand-line pb-5">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-brand-muted">{uiCopy.alignmentPack.openDecisions}</h2>
+          <h2 className="text-base font-bold text-brand-ink">{uiCopy.alignmentPack.openDecisions}</h2>
           {pack.openDecisions.length === 0 ? (
             <p className="mt-3 text-sm text-brand-muted">{uiCopy.alignmentPack.emptyDecisions}</p>
           ) : (
             <ul className="mt-3 space-y-3">
               {pack.openDecisions.map((decision) => (
-                <li key={decision.id} className="flex items-start gap-3 rounded-input bg-unclear-bg p-3">
+                <li key={decision.id} className="flex items-start gap-3 border-l-2 border-unclear-mark pl-3">
                   <span className="shrink-0 rounded-pill bg-white px-2 py-1 text-xs font-bold text-unclear-fg">
                     {getOpenStatusLabel(decision.status)}
                   </span>
@@ -214,13 +214,13 @@ export function AlignmentPack({ analysis, onDirtyChange, onAnnounce, evidenceMod
         </section>
 
         <section className="alignment-pack-card border-b border-brand-line pb-5">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-brand-muted">{uiCopy.alignmentPack.priorityQuestions}</h2>
+          <h2 className="text-base font-bold text-brand-ink">{uiCopy.alignmentPack.priorityQuestions}</h2>
           {pack.questions.length === 0 ? (
             <p className="mt-3 text-sm text-brand-muted">{uiCopy.alignmentPack.emptyQuestions}</p>
           ) : (
             <ol className="mt-3 space-y-3">
               {pack.questions.map((question, index) => (
-                <li key={question.id} className="flex items-start gap-3 rounded-input border border-brand-line p-3">
+                <li key={question.id} className="flex items-start gap-3 border-t border-brand-line pt-3">
                   <span className="mt-2 text-sm font-bold text-brand-indigo">{index + 1}.</span>
                   <div className="min-w-0 flex-1">
                     <span className="mb-2 inline-flex rounded-pill bg-brand-indigo-soft px-2 py-1 text-xs font-bold text-brand-indigo">
@@ -241,13 +241,13 @@ export function AlignmentPack({ analysis, onDirtyChange, onAnnounce, evidenceMod
         </section>
 
         <section className="alignment-pack-card">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-brand-muted">{uiCopy.alignmentPack.checklist}</h2>
+          <h2 className="text-base font-bold text-brand-ink">{uiCopy.alignmentPack.checklist}</h2>
           {pack.checklist.length === 0 ? (
             <p className="mt-3 text-sm text-brand-muted">{uiCopy.alignmentPack.emptyChecklist}</p>
           ) : (
             <ul className="mt-3 space-y-3">
               {pack.checklist.map((item) => (
-                <li key={item.id} className={`flex items-start gap-3 rounded-input border p-3 ${item.id.startsWith('confirm-') ? 'border-unclear-mark bg-unclear-bg' : 'border-brand-line'}`}>
+                <li key={item.id} className={`flex items-start gap-3 border-t border-brand-line pt-3 ${item.id.startsWith('confirm-') ? 'border-l-2 border-l-unclear-mark pl-3' : ''}`}>
                   <input
                     aria-label={`${uiCopy.alignmentPack.checklist}: ${item.text}`}
                     type="checkbox"

@@ -98,7 +98,7 @@ export function EmptyState({ title, children, action }: { title: string; childre
 }
 
 export function Skeleton({ label = 'Loading content' }: { label?: string }) {
-  return <div className="h-4 animate-pulse rounded-input bg-brand-line" role="status" aria-label={label} />;
+  return <div className="h-4 w-16 animate-pulse rounded-input bg-brand-line" role="status" aria-label={label} />;
 }
 
 export function Kbd({ children }: { children: ReactNode }) {

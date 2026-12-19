@@ -57,7 +57,7 @@ export function Drawer(props: DialogProps) {
   return (
     <Dialog
       {...props}
-      className="fixed inset-y-0 right-0 m-0 ml-auto h-full !max-h-none w-full !max-w-none rounded-none border-y-0 border-r-0 sm:!max-w-md sm:rounded-l-card"
+      className="fixed inset-y-0 right-0 m-0 ml-auto h-full !max-h-none w-full !max-w-none rounded-none border-y-0 border-r-0 lg:!max-w-[360px] lg:rounded-l-card"
     />
   );
 }

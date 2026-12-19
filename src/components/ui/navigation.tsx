@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-
+import { tabKey } from './tabKey.js';
 export interface TabItem {
   id: string;
   label: string;
@@ -39,11 +39,10 @@ export function Tabs({
         <button
           ref={(element) => { refs.current[index] = element; }}
           key={tab.id}
-          id={`tab-${tab.id}`}
+          id={`tab-${tabKey(tab.id)}`}
           type="button"
           role="tab"
           aria-selected={value === tab.id}
-          aria-controls={`panel-${tab.id}`}
           tabIndex={value === tab.id ? 0 : -1}
           disabled={tab.disabled}
           onClick={() => onChange(tab.id)}

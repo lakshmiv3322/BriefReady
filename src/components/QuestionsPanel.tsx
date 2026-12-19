@@ -353,7 +353,7 @@ export function QuestionsPanel({ analysis, questions, findings, onJumpToFinding,
         </div>
       )}
 
-      <div className="sticky bottom-3 flex flex-wrap gap-2 rounded-card border border-brand-line bg-white p-3 shadow-soft">
+      <div className="flex flex-wrap gap-2 rounded-card border border-brand-line bg-white p-3">
         <button type="button" onClick={() => void copyQuestions(true)} className="min-h-11 rounded-input bg-brand-indigo px-4 py-2 font-bold text-white">
           Copy selected questions
         </button>

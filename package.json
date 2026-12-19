@@ -16,6 +16,7 @@
     "test": "vitest",
     "test:run": "vitest run --pool=threads --maxWorkers=1",
     "test:e2e": "playwright test",
+    "shots": "node scripts/shots.mjs",
     "eval": "vitest run tests/eval.test.ts --pool=threads --maxWorkers=1",
     "eval:report": "npx vite-node scripts/eval-report.ts",
     "verify:build": "node scripts/verify-build.mjs",
@@ -33,6 +34,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.17.0",
     "@playwright/test": "^1.66.0",
     "@testing-library/jest-dom": "^6.6.3",

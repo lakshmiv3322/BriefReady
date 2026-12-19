@@ -89,7 +89,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const updateText = (text: string) => dispatch({ type: 'set-text', text });
+  const updateText = (text: string) => {
+    dispatch({ type: 'set-text', text });
+    setDirty(text.trim().length > 0);
+  };
   const clearInput = () => {
     dispatch({ type: 'clear' });
     setDirty(false);

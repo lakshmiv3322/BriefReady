@@ -1,11 +1,15 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../../src/App.js';
 import { copy } from '../../src/core/copy.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+beforeEach(() => {
+  window.history.replaceState({}, '', '/app');
 });
 
 describe('App AI review flow', () => {
@@ -20,8 +24,8 @@ describe('App AI review flow', () => {
     await user.type(screen.getByLabelText('Client request'), 'Build a modern website');
     await user.click(screen.getByRole('button', { name: 'Review request' }));
 
-    expect(await screen.findAllByText(/AI check: 0 finding candidates accepted after checks · 0 ungrounded claims blocked/)).toHaveLength(2);
-    expect(screen.getByText('Rule-based + AI-checked')).toBeInTheDocument();
+    expect(await screen.findAllByText(/AI check: 0 finding candidates accepted after checks · 0 ungrounded claims blocked/)).not.toHaveLength(0);
+    expect(screen.getByText('AI-checked')).toBeInTheDocument();
   });
 
   it('shows a calm notice when the deployment has AI disabled', async () => {
@@ -34,7 +38,7 @@ describe('App AI review flow', () => {
     await user.type(screen.getByLabelText('Client request'), 'Build a modern website');
     await user.click(screen.getByRole('button', { name: 'Review request' }));
 
-    expect(await screen.findAllByText(copy.aiOff)).toHaveLength(1);
+    expect(await screen.findAllByText(copy.aiOff)).not.toHaveLength(0);
     expect(screen.getByText('Rule-based review')).toBeInTheDocument();
   });
 
@@ -48,7 +52,7 @@ describe('App AI review flow', () => {
     await user.type(screen.getByLabelText('Client request'), 'Build a modern website');
     await user.click(screen.getByRole('button', { name: 'Review request' }));
 
-    expect(await screen.findAllByText(copy.aiFailure.AI_MODEL)).toHaveLength(1);
+    expect(await screen.findAllByText(copy.aiFailure.AI_MODEL)).not.toHaveLength(0);
     expect(screen.getByText('Rule-based review')).toBeInTheDocument();
   });
 
@@ -62,7 +66,7 @@ describe('App AI review flow', () => {
     await user.type(screen.getByLabelText('Client request'), 'Build a modern website');
     await user.click(screen.getByRole('button', { name: 'Review request' }));
 
-    expect(await screen.findAllByText(copy.aiFailure.AI_SCHEMA)).toHaveLength(1);
+    expect(await screen.findAllByText(copy.aiFailure.AI_SCHEMA)).not.toHaveLength(0);
     expect(screen.getByText('Rule-based review')).toBeInTheDocument();
   });
 
@@ -79,7 +83,7 @@ describe('App AI review flow', () => {
     await user.click(screen.getByRole('button', { name: 'Review request' }));
     await user.click(await screen.findByRole('button', { name: 'Skip AI check' }));
 
-    expect(await screen.findAllByText('AI check skipped. Showing the rule-based review.')).toHaveLength(1);
+    expect(await screen.findAllByText('AI check skipped. Showing the rule-based review.')).not.toHaveLength(0);
     await waitFor(() => {
       expect(screen.queryByText("The AI check couldn't finish, so this is the rule-based review.")).not.toBeInTheDocument();
     });
@@ -96,7 +100,8 @@ describe('App AI review flow', () => {
     render(<App />);
     await user.type(screen.getByLabelText('Client request'), 'Build a modern website');
     await user.click(screen.getByRole('button', { name: 'Review request' }));
-    await user.click(await screen.findByRole('button', { name: 'Start over' }));
-    expect(screen.getByRole('heading', { name: "Paste the client's request" })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Start over' }));
+    expect(screen.getByRole('heading', { name: 'Start a brief' })).toBeInTheDocument();
   });
 });

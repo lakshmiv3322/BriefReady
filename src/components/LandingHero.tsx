@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowDown, CheckCircle2, HelpCircle, Play, Sparkles } from 'lucide-react';
+import { ArrowDown, CheckCircle2, HelpCircle, Play } from 'lucide-react';
 
 interface Props {
   onTryExample: () => void;
@@ -32,10 +32,7 @@ export function LandingHero({ onTryExample }: Props) {
     <section aria-labelledby="landing-hero-heading" className="landing-hero mb-10 overflow-hidden rounded-card border border-brand-line bg-white shadow-soft">
       <div className="grid items-center gap-8 p-5 sm:p-8 lg:grid-cols-[0.85fr_1.15fr] lg:p-10">
         <div className="relative z-10">
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand-indigo">
-            <Sparkles aria-hidden="true" className="h-4 w-4" />
-            A clearer start for every project
-          </p>
+          <p className="text-xs font-bold uppercase tracking-widest text-brand-indigo">A clearer start for every project</p>
           <h1 id="landing-hero-heading" className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-brand-ink sm:text-4xl">
             From vague request
             <span className="block text-brand-indigo">to a brief you can trust.</span>

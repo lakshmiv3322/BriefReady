@@ -1,5 +1,17 @@
 import evaluationSummary from '../data/evaluation-summary.json';
 
+interface HeldoutFailure {
+  id: string;
+  missedConfirmed: string[];
+  falseConfirms: string[];
+}
+
+interface ReplyFailure {
+  id: string;
+  misses: string[];
+  unmatchedProposals: string[];
+}
+
 function percentage(value: number): string {
   return `${(value * 100).toFixed(1)}%`;
 }
@@ -80,6 +92,8 @@ function Cohort({
 
 export function AccuracyPage() {
   const reply = evaluationSummary.replyResolution;
+  const heldoutFailures = evaluationSummary.failureExamples as HeldoutFailure[];
+  const replyFailures = reply.failureExamples as ReplyFailure[];
 
   return (
     <main id="main-content" className="mx-auto w-full max-w-app flex-1 px-4 py-10 sm:px-6 lg:px-8">
@@ -88,9 +102,54 @@ export function AccuracyPage() {
         <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-brand-ink">Measured accuracy</h1>
         <p className="mt-4 leading-7 text-brand-muted">
           These results come from the in-repository synthetic evaluation set, not a representative sample of real client requests.
-          Treat them as a way to inspect current behavior and failure cases, not as a guarantee for a particular project.
+          The corpus has {evaluationSummary.dev.caseCount} development cases, {evaluationSummary.heldoutFinal.caseCount} held-out requests and {reply.caseCount} paired reply cases. Treat results as a way to inspect current
+          behavior and failure cases, not as a guarantee for a particular project.
         </p>
       </header>
+        <section aria-labelledby="cohort-comparison-heading" className="mt-8">
+          <h2 id="cohort-comparison-heading" className="font-display text-2xl font-semibold text-brand-ink">Development and held-out comparison</h2>
+          <div className="mt-3 overflow-x-auto rounded-card border border-brand-line bg-white">
+            <table className="w-full min-w-[36rem] text-left text-sm">
+              <caption className="sr-only">Development and held-out aggregate evaluation comparison</caption>
+              <thead className="border-b border-brand-line text-brand-muted">
+                <tr>
+                  <th scope="col" className="p-3">Measure</th>
+                  <th scope="col" className="p-3">Development</th>
+                  <th scope="col" className="p-3">Held-out first run</th>
+                  <th scope="col" className="p-3">Held-out final</th>
+                  <th scope="col" className="p-3">With playbooks</th>
+                </tr>
+              </thead>
+              <tbody>
+                {([
+                  ['False-confirm rate', 'falseConfirmRate'],
+                  ['Confirmed recall', 'confirmed'],
+                  ['Unclear F1', 'unclear'],
+                  ['Missing F1', 'missing'],
+                ] as const).map(([label, key]) => {
+                  const metric = (cohort: typeof evaluationSummary.dev | typeof evaluationSummary.heldoutFinal | typeof evaluationSummary.heldoutFirstRun | typeof evaluationSummary.heldoutPlaybook) => (
+                    key === 'falseConfirmRate'
+                      ? percentage(cohort.falseConfirmRate)
+                      : key === 'confirmed'
+                        ? percentage(cohort.confirmed.recall)
+                        : key === 'unclear'
+                          ? percentage(cohort.unclear.f1)
+                          : percentage(cohort.missing.f1)
+                  );
+                  return (
+                    <tr key={label} className="border-b border-brand-line last:border-0">
+                      <th scope="row" className="p-3 font-semibold text-brand-ink">{label}</th>
+                      <td className="p-3">{metric(evaluationSummary.dev)}</td>
+                      <td className="p-3">{metric(evaluationSummary.heldoutFirstRun)}</td>
+                      <td className="p-3">{metric(evaluationSummary.heldoutFinal)}</td>
+                      <td className="p-3">{metric(evaluationSummary.heldoutPlaybook)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
       <Cohort title="Development set" cohort={evaluationSummary.dev} />
       <Cohort title="Held-out first run" cohort={evaluationSummary.heldoutFirstRun} />
       <Cohort title="Held-out set" cohort={evaluationSummary.heldoutFinal} />
@@ -122,6 +181,36 @@ export function AccuracyPage() {
           <CountMetric label="Reply failure examples" value={reply.failureExamples.length} />
         </dl>
       </details>
+      {(heldoutFailures.length > 0 || replyFailures.length > 0) && (
+        <section aria-labelledby="evaluation-failures-heading" className="mt-8">
+          <h2 id="evaluation-failures-heading" className="font-display text-2xl font-semibold text-brand-ink">Failure examples</h2>
+          <p className="mt-2 text-sm text-brand-muted">Synthetic case IDs and measured misses are shown to make known gaps inspectable.</p>
+          {heldoutFailures.length > 0 && (
+            <ul className="mt-3 divide-y divide-brand-line border-y border-brand-line">
+              {heldoutFailures.map((failure) => (
+                <li key={failure.id} className="py-3 text-sm leading-6">
+                  <h3 className="font-bold text-brand-ink">{failure.id}</h3>
+                  <p className="text-brand-muted">Missed confirmed: {failure.missedConfirmed.join(', ') || 'none'} · False confirms: {failure.falseConfirms.join(', ') || 'none'}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+          {replyFailures.length > 0 && (
+            <ul className="mt-3 divide-y divide-brand-line border-y border-brand-line">
+              {replyFailures.map((failure) => (
+                <li key={failure.id} className="py-3 text-sm leading-6">
+                  <h3 className="font-bold text-brand-ink">{failure.id}</h3>
+                  <p className="text-brand-muted">Missed: {failure.misses.join(', ') || 'none'} · Unmatched proposals: {failure.unmatchedProposals.join(', ') || 'none'}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+      <p className="mt-6 max-w-reading text-sm leading-6 text-brand-muted">
+        Do not paste real client text into an evaluation corpus without permission. The published set is synthetic-team data, not anonymized client communications.
+      </p>
+      <a className="mt-3 inline-flex min-h-11 items-center font-bold text-brand-indigo" href="https://github.com/lakshmiv3322/BriefReady/blob/main/docs/EVALUATION.md" target="_blank" rel="noreferrer">Read docs/EVALUATION.md</a>
       <p className="mt-6 text-sm text-brand-muted">Report generated: {evaluationSummary.generatedAt}. All figures are read from the repository evaluation summary.</p>
     </main>
   );

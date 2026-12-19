@@ -19,6 +19,7 @@ import { groupFindings } from '../core/groupFindings.js';
 import { addUserFinding, dismissFinding, editFinding, restoreFinding, dismissedFindings } from '../core/findingControls.js';
 import { splitSentences } from '../core/text.js';
 import type { PlaybookId } from '../core/types.js';
+import { tabKey } from './ui/index.js';
 
 interface Props {
   analysis: Analysis;
@@ -30,8 +31,16 @@ interface Props {
   onAnalysisChange?: (analysis: Analysis) => void;
   onPlaybookChange?: (playbook: Analysis['playbook']) => void;
   onDirtyChange?: (dirty: boolean) => void;
+  activeStep?: 'Review' | 'Questions' | 'Client reply' | 'Brief & handoff';
+  onActiveStepChange?: (step: string) => void;
+  evidenceMode?: boolean;
+  onEvidenceModeChange?: (enabled: boolean) => void;
+  onOpenInsights?: () => void;
+  onToast?: (message: string) => void;
   mainContentId?: string;
 }
+
+type ActiveTab = 'Review' | 'Questions' | 'Client reply' | 'Brief & handoff' | 'Alignment Pack' | 'Expectation Gap' | 'Kickoff Readiness' | 'Scope Risks';
 
 interface Segment {
   text: string;
@@ -108,17 +117,22 @@ function FindingCard({
     <article
       id={`finding-${finding.id}`}
       role="group"
-      className={`block w-full text-left rounded-card border p-4 ${activeId === finding.id ? 'border-brand-indigo ring-2 ring-brand-indigo-soft' : 'border-brand-line'} ${status === 'unclear' ? 'bg-unclear-bg' : 'bg-missing-bg'}`}
+      className={`block w-full border-b py-4 text-left ${activeId === finding.id ? 'border-brand-indigo bg-brand-indigo-soft/40 ring-2 ring-brand-indigo-soft' : 'border-brand-line'} ${status === 'unclear' ? 'bg-unclear-bg/30' : status === 'missing' ? 'bg-missing-bg/20' : ''}`}
     >
       <div className="flex items-center gap-2">
         <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
-        <span className={`text-sm font-bold ${status === 'unclear' ? 'text-unclear-fg' : 'text-missing-fg'}`}>{statusLabel[status]}</span>
+        <span className={`text-sm font-bold ${status === 'confirmed' ? 'text-confirmed-fg' : status === 'unclear' ? 'text-unclear-fg' : 'text-missing-fg'}`}>{statusLabel[status]}</span>
         <h3 className="font-bold">{finding.label}</h3>
       </div>
       <blockquote className="mt-3 border-l-2 border-brand-indigo-soft pl-3 text-sm">{finding.quote ?? copy.missingQuote}</blockquote>
       <p className="mt-2 text-sm text-brand-muted">{finding.reason}</p>
       <p className="mt-1 text-xs text-brand-muted">{copy.statusHelp[status]}</p>
-      {finding.question && <p className="mt-2 text-sm font-semibold">{finding.question}</p>}
+      {finding.question && (
+        <details className="mt-2">
+          <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-brand-indigo">Suggested question</summary>
+          <p className="pb-2 text-sm">{finding.question}</p>
+        </details>
+      )}
       {editing ? (
         <div className="mt-3 space-y-2 rounded-input border border-brand-line bg-white p-3">
           <label className="block text-xs font-bold">
@@ -164,24 +178,58 @@ function FindingCard({
   );
 }
 
-export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiState = 'idle', aiNotice, onSkipAi, onAnalysisChange, onPlaybookChange, onDirtyChange, mainContentId = 'main-content' }: Props) {
+export function ResultsScreen({
+  analysis: baseAnalysis,
+  onBack,
+  onStartOver,
+  aiState = 'idle',
+  aiNotice,
+  onSkipAi,
+  onAnalysisChange,
+  onPlaybookChange,
+  onDirtyChange,
+  activeStep,
+  onActiveStepChange,
+  evidenceMode: controlledEvidenceMode,
+  onEvidenceModeChange,
+  onOpenInsights,
+  onToast,
+  mainContentId = 'main-content',
+}: Props) {
   const initialDetection = detectPlaybook(baseAnalysis.text, baseAnalysis.projectType);
-  const [manualPlaybookId, setManualPlaybookId] = useState<PlaybookId>(initialDetection.id);
-  const [playbookOrigin, setPlaybookOrigin] = useState<'auto' | 'manual'>('auto');
+  const initialPlaybook = baseAnalysis.playbook.origin === 'manual' ? baseAnalysis.playbook : {
+    id: initialDetection.id,
+    origin: 'auto' as const,
+    triggers: initialDetection.triggers,
+    confidence: initialDetection.confidence,
+  };
+  const [manualPlaybookId, setManualPlaybookId] = useState<PlaybookId>(initialPlaybook.id);
+  const [playbookOrigin, setPlaybookOrigin] = useState<'auto' | 'manual'>(initialPlaybook.origin);
   const [analysis, setAnalysis] = useState(() => recomputeWithPlaybook(
     baseAnalysis,
-    { id: initialDetection.id, origin: 'auto', triggers: initialDetection.triggers, confidence: initialDetection.confidence },
+    initialPlaybook,
   ));
   const previousBaseAnalysis = useRef(baseAnalysis);
   const [filter, setFilter] = useState<Status | 'all'>('all');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedGapId, setSelectedGapId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'Review' | 'Questions' | 'Client reply' | 'Brief & handoff' | 'Alignment Pack' | 'Expectation Gap' | 'Kickoff Readiness' | 'Scope Risks'>('Review');
+  const [activeTab, setActiveTabState] = useState<ActiveTab>(activeStep ?? 'Review');
+  const integrated = onActiveStepChange !== undefined;
+  const setActiveTab = (next: ActiveTab) => {
+    setActiveTabState(next);
+    if (next === 'Alignment Pack') onActiveStepChange?.('Brief & handoff');
+    else if (['Review', 'Questions', 'Client reply', 'Brief & handoff'].includes(next)) onActiveStepChange?.(next);
+  };
   const [dirtyParts, setDirtyParts] = useState({ brief: false, questions: false, reply: false, alignment: false });
   const dirty = dirtyParts.brief || dirtyParts.questions || dirtyParts.reply || dirtyParts.alignment;
   const [pendingNavigation, setPendingNavigation] = useState<'back' | 'start-over' | null>(null);
   const [pendingPlaybookId, setPendingPlaybookId] = useState<PlaybookId | null>(null);
-  const [evidenceMode, setEvidenceMode] = useState(false);
+  const [localEvidenceMode, setLocalEvidenceMode] = useState(false);
+  const evidenceMode = controlledEvidenceMode ?? localEvidenceMode;
+  const setEvidenceMode = (enabled: boolean) => {
+    setLocalEvidenceMode(enabled);
+    onEvidenceModeChange?.(enabled);
+  };
   const [editedAudit, setEditedAudit] = useState<{ brief: Brief; checklist: ChecklistItem[] } | null>(null);
   const [userFindingStatus, setUserFindingStatus] = useState<'confirmed' | 'unclear'>('confirmed');
   const [userFindingLabel, setUserFindingLabel] = useState('');
@@ -254,13 +302,25 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
   }, [aiNotice]);
 
   useEffect(() => {
+    if (/copied to clipboard|could not copy/iu.test(announcement)) onToast?.(announcement);
+  }, [announcement, onToast]);
+
+  useEffect(() => {
+    if (activeStep && activeTab !== 'Alignment Pack' && activeTab !== activeStep) {
+      setActiveTabState(activeStep);
+    }
+  }, [activeStep, activeTab]);
+
+  useEffect(() => {
     const newBase = previousBaseAnalysis.current !== baseAnalysis;
     previousBaseAnalysis.current = baseAnalysis;
-    const detected = playbookOrigin === 'manual'
+    const detected = baseAnalysis.playbook.origin === 'manual' || playbookOrigin === 'manual'
       ? null
       : detectPlaybook(baseAnalysis.text, baseAnalysis.projectType);
-    const selection = playbookOrigin === 'manual'
-      ? { id: manualPlaybookId, origin: 'manual' as const, triggers: [], confidence: 'high' as const }
+    const selection = baseAnalysis.playbook.origin === 'manual'
+      ? baseAnalysis.playbook
+      : playbookOrigin === 'manual'
+        ? { id: manualPlaybookId, origin: 'manual' as const, triggers: [], confidence: 'high' as const }
       : {
           id: detected?.id ?? manualPlaybookId,
           origin: 'auto' as const,
@@ -268,6 +328,10 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
           confidence: detected?.confidence ?? 'none',
         };
     if (detected) setManualPlaybookId(detected.id);
+    if (baseAnalysis.playbook.origin === 'manual') {
+      setManualPlaybookId(baseAnalysis.playbook.id);
+      setPlaybookOrigin('manual');
+    }
     setAnalysis((current) => recomputeWithPlaybook(newBase ? baseAnalysis : current, selection));
     onPlaybookChange?.(selection);
   }, [baseAnalysis, manualPlaybookId, onPlaybookChange, playbookOrigin]);
@@ -398,6 +462,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
       id={mainContentId}
       className={`mx-auto w-full max-w-app flex-1 px-4 py-8 sm:px-6 lg:px-8 ${activeTab === 'Alignment Pack' ? 'alignment-pack-print-mode' : ''}`}
     >
+      {!integrated && (
       <section aria-label="Project status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-card border border-brand-line bg-unclear-bg px-4 py-3 text-sm text-brand-ink">
         <p className="font-bold">
           Draft ·
@@ -416,7 +481,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
           )}
           <button
             type="button"
-            onClick={() => setActiveTab('Expectation Gap')}
+            onClick={() => integrated ? onOpenInsights?.() : setActiveTab('Expectation Gap')}
             className="min-h-11 rounded-pill border border-brand-line bg-unclear-bg px-3 py-2 text-sm font-bold text-unclear-fg"
           >
             Expectation Gaps {expectationGaps.length}
@@ -444,7 +509,18 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
           </button>
         </div>
       </section>
-      <section aria-label="Project type playbook" className="mb-6 rounded-card border border-brand-line bg-white px-4 py-3 shadow-soft">
+      )}
+      {integrated && activeTab === 'Review' && (
+        <section aria-label="Project status" className="mb-4 border-l-4 border-unclear-fg bg-white px-4 py-3 text-sm text-brand-ink">
+          <p className="font-semibold">
+            {counts.unclear + counts.missing + analysis.scopeRisks.length > 0
+              ? `Draft · ${counts.unclear} unclear, ${counts.missing} missing, ${analysis.scopeRisks.length} scope risks — review before kickoff.`
+              : 'Draft · No open decisions or scope-risk phrases were detected.'}
+            {aiState === 'running' && ' AI check running.'}
+          </p>
+        </section>
+      )}
+      <section hidden={integrated} aria-label="Project type playbook" className="mb-6 rounded-card border border-brand-line bg-white px-4 py-3 shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <label htmlFor="project-type" className="text-sm font-bold text-brand-ink">Project type</label>
@@ -510,14 +586,14 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
       </section>
       <div aria-live="polite" className="sr-only">{announcement}</div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold">Request review</h1>
+        <h1 ref={headingRef} tabIndex={-1} className="font-display text-2xl font-semibold text-brand-ink">Request review</h1>
         <p className="rounded-pill bg-unclear-bg px-4 py-2 text-sm font-semibold text-unclear-fg">
           {counts.unclear + counts.missing} guesses avoided silently
         </p>
-        <div className="flex gap-2">
+        {!integrated && <div className="flex gap-2">
           <button type="button" onClick={() => requestNavigation('back')} className="min-h-11 rounded-input border border-brand-line px-4 py-2 font-bold">Edit request</button>
           <button type="button" onClick={() => requestNavigation('start-over')} className="min-h-11 rounded-input px-4 py-2 font-bold text-brand-muted">Start over</button>
-        </div>
+        </div>}
       </div>
       <div className="mb-6 flex flex-wrap gap-2" aria-label="Review filters">
         {(['confirmed', 'unclear', 'missing'] as Status[]).map((status) => (
@@ -534,14 +610,14 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
         {filter !== 'all' && (
           <button type="button" onClick={() => setFilter('all')} className="min-h-11 rounded-pill border border-brand-line px-4 py-2 text-sm font-bold">Show all</button>
         )}
-        <button
+        {!integrated && <button
           type="button"
           aria-pressed={evidenceMode}
-          onClick={() => setEvidenceMode((current) => !current)}
+          onClick={() => setEvidenceMode(!evidenceMode)}
           className={`min-h-11 rounded-pill px-4 py-2 text-sm font-bold ${evidenceMode ? 'bg-brand-indigo text-white' : 'border border-brand-line bg-white text-brand-indigo'}`}
         >
           Evidence mode
-        </button>
+        </button>}
         <button type="button" onClick={() => {
           const dialog = document.getElementById('accuracy-dialog') as HTMLDialogElement | null;
           if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
@@ -549,14 +625,14 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
         }} className="min-h-11 rounded-pill border border-brand-line bg-white px-4 py-2 text-sm font-bold text-brand-indigo">
           How accurate is this?
         </button>
-        <details className="relative ml-auto rounded-pill bg-brand-indigo-soft px-3 py-2 text-sm font-bold text-brand-indigo">
+        {!integrated && <details className="relative ml-auto rounded-pill bg-brand-indigo-soft px-3 py-2 text-sm font-bold text-brand-indigo">
           <summary className="cursor-pointer">
             {analysis.mode === 'rules+ai' ? 'Rule-based + AI-checked' : 'Rule-based review'}
           </summary>
           <p className="absolute right-0 z-10 mt-2 max-w-xs rounded-card border border-brand-line bg-white p-3 font-normal text-brand-ink shadow-soft">
             {copy.aiInfo}
           </p>
-        </details>
+        </details>}
       </div>
 
       {evidenceMode && (
@@ -565,6 +641,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
         </p>
       )}
 
+      {!integrated && (
       <aside aria-label="What next" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-card border border-brand-indigo bg-brand-indigo-soft px-4 py-3">
         <p className="text-sm font-bold text-brand-ink">
           What next? Review the open decisions, ask the priority questions, then paste the client&apos;s reply.
@@ -582,15 +659,22 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
           Continue
         </button>
       </aside>
+      )}
 
-      <div role="tablist" aria-label="Review sections" className="mb-4 flex flex-wrap rounded-card border border-brand-line bg-white p-1">
+      {integrated && (activeTab === 'Brief & handoff' || activeTab === 'Alignment Pack') && (
+        <div role="group" aria-label="Handoff views" className="mb-4 flex gap-1 border-b border-brand-line">
+          <button type="button" aria-pressed={activeTab === 'Brief & handoff'} onClick={() => setActiveTab('Brief & handoff')} className={`min-h-11 rounded-input px-3 text-sm font-bold ${activeTab === 'Brief & handoff' ? 'bg-brand-indigo text-white' : 'text-brand-muted'}`}>Editable brief &amp; checklist</button>
+          <button type="button" aria-pressed={activeTab === 'Alignment Pack'} onClick={() => setActiveTab('Alignment Pack')} className={`min-h-11 rounded-input px-3 text-sm font-bold ${activeTab === 'Alignment Pack' ? 'bg-brand-indigo text-white' : 'text-brand-muted'}`}>Alignment Pack</button>
+        </div>
+      )}
+      {!integrated && <div role="tablist" aria-label="Review sections" className="mb-4 flex flex-wrap rounded-card border border-brand-line bg-white p-1">
         {tabs.map((tab, index) => (
           <button
             ref={(element) => { tabRefs.current[index] = element; }}
             type="button"
             role="tab"
-            id={`tab-${tab.toLowerCase().replaceAll(' ', '-')}`}
-            aria-controls={`panel-${tab.toLowerCase().replaceAll(' ', '-')}`}
+            id={`tab-${tabKey(tab)}`}
+            aria-controls={`panel-${tabKey(tab)}`}
             tabIndex={activeTab === tab ? 0 : -1}
             key={tab}
             aria-selected={activeTab === tab}
@@ -615,7 +699,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
             {tab}
           </button>
         ))}
-      </div>
+      </div>}
 
       <section
         id="panel-client-reply"
@@ -737,7 +821,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
           onToggle={(event) => {
             if (!isDesktop) setOriginalOpen(event.currentTarget.open);
           }}
-          className="h-fit rounded-card border border-brand-line bg-white p-5 shadow-soft lg:sticky lg:top-6"
+          className="h-fit border-t-2 border-brand-line bg-white p-4 lg:sticky lg:top-32"
         >
           <summary aria-label={isDesktop ? 'Original request' : 'Show original request'} className="cursor-pointer text-lg font-bold">
             <span className="lg:hidden">Show original request</span>
@@ -796,7 +880,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
                 <button
                   type="button"
                   key={`${segment.start}-${index}`}
-                  className={`cursor-pointer rounded px-0.5 ${segment.status === 'confirmed' ? 'bg-confirmed-mark' : 'bg-unclear-mark'} ${activeId && segment.findingIds.includes(activeId) ? 'ring-2 ring-brand-indigo' : ''}`}
+                  className={`cursor-pointer border-b-2 px-0.5 focus-visible:ring-2 focus-visible:ring-brand-indigo ${segment.status === 'confirmed' ? 'border-confirmed-fg bg-confirmed-bg/50' : 'border-unclear-fg bg-unclear-bg/60'} ${activeId && segment.findingIds.includes(activeId) ? 'ring-2 ring-brand-indigo' : ''}`}
                   onClick={() => {
                     const findingId = segment.findingIds[0];
                     if (findingId) {
@@ -809,10 +893,6 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
                   }}
                   aria-label={`${statusLabel[segment.status]}: ${segment.text}`}
                 >
-                  {(() => {
-                    const Icon = statusIcon[segment.status];
-                    return <Icon aria-hidden="true" className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />;
-                  })()}
                   <mark className="bg-transparent">{segment.text}</mark>
                 </button>
               ) : (
@@ -852,9 +932,9 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
             </section>
           )}
           <div
-            id={`panel-${activeTab.toLowerCase().replaceAll(' ', '-')}`}
+            id={`panel-${tabKey(activeTab)}`}
             role="tabpanel"
-            aria-labelledby={`tab-${activeTab.toLowerCase().replaceAll(' ', '-')}`}
+            aria-labelledby={`tab-${tabKey(activeTab)}`}
           >
           {activeTab === 'Brief & handoff' ? (
             <BriefPanel
@@ -900,7 +980,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
                   <div className="space-y-3">
                     {status === 'confirmed' ? (
                       findings.length > 6 ? (
-                        <details className="rounded-card border border-brand-line bg-white p-4">
+                        <details className="border-t border-brand-line pt-3">
                           <summary className="cursor-pointer min-h-11 text-sm font-bold text-brand-indigo">
                             Show all {findings.length} confirmed
                           </summary>
@@ -917,7 +997,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
                           ))}
                         </details>
                       ) : groupFindings(findings).map((group) => (
-                        <section key={group.key} className="rounded-card border border-brand-line bg-white p-4">
+                        <section key={group.key} className="border-t border-brand-line pt-3">
                           <h3 className="text-sm font-bold text-brand-ink">{group.title} · {group.findings.length}</h3>
                           <p className="mt-1 text-xs text-brand-muted">Confirmed details in this category.</p>
                           <div className="mt-2 space-y-3">

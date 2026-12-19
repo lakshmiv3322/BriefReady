@@ -93,7 +93,7 @@ export function KickoffReadiness({ analysis, onJumpToFinding, onAnnounce }: Prop
 
   if (items.length === 0) {
     return (
-      <section className="rounded-card border border-brand-line bg-white p-6 shadow-soft">
+      <section className="border-t-2 border-brand-indigo pt-4">
         <h2 className="text-lg font-bold">{copy.kickoffReadiness.title}</h2>
         <p className="mt-2 text-sm text-brand-muted">{copy.kickoffReadiness.noItems}</p>
       </section>
@@ -102,17 +102,16 @@ export function KickoffReadiness({ analysis, onJumpToFinding, onAnnounce }: Prop
 
   return (
     <section aria-labelledby="kickoff-readiness-heading" className="space-y-5">
-      <header className="rounded-card bg-brand-ink p-6 text-white shadow-soft sm:p-8">
+      <header className="border-l-4 border-brand-indigo bg-white px-5 py-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-brand-indigo-soft">Kickoff work queue</p>
-            <h2 id="kickoff-readiness-heading" className="mt-2 text-2xl font-bold">{copy.kickoffReadiness.title}</h2>
-            <p className="mt-3 max-w-2xl text-sm text-white/90">{copy.kickoffReadiness.intro}</p>
+            <h2 id="kickoff-readiness-heading" className="text-xl font-bold text-brand-ink">{copy.kickoffReadiness.title}</h2>
+            <p className="mt-2 max-w-2xl text-sm text-brand-muted">{copy.kickoffReadiness.intro}</p>
           </div>
           <button
             type="button"
             onClick={reset}
-            className="min-h-11 rounded-input border border-white/30 bg-white/10 px-3 py-2 text-sm font-bold"
+            className="min-h-11 rounded-input border border-brand-line bg-white px-3 py-2 text-sm font-bold text-brand-indigo"
           >
             <RotateCcw aria-hidden="true" className="mr-2 inline h-4 w-4" />
             {copy.kickoffReadiness.reset}
@@ -120,13 +119,13 @@ export function KickoffReadiness({ analysis, onJumpToFinding, onAnnounce }: Prop
         </div>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-card border border-brand-line bg-missing-bg p-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-missing-fg">Still open</p>
+      <div className="grid gap-3 border-y border-brand-line py-3 sm:grid-cols-2">
+        <div>
+          <p className="text-sm font-bold text-missing-fg">Still open</p>
           <p className="mt-1 text-2xl font-bold text-brand-ink">{openCount}</p>
         </div>
-        <div className="rounded-card border border-brand-line bg-confirmed-bg p-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-confirmed-fg">Approved here</p>
+        <div>
+          <p className="text-sm font-bold text-confirmed-fg">Approved here</p>
           <p className="mt-1 text-2xl font-bold text-brand-ink">{approvedCount}</p>
         </div>
       </div>
@@ -135,11 +134,11 @@ export function KickoffReadiness({ analysis, onJumpToFinding, onAnnounce }: Prop
         {items.map((item) => (
           <article
             key={item.id}
-            className={`rounded-card border p-5 shadow-soft ${item.status === 'approved'
-              ? 'border-confirmed-mark bg-confirmed-bg'
+            className={`border-t py-4 ${item.status === 'approved'
+              ? 'border-confirmed-mark'
               : item.status === 'waiting'
-                ? 'border-unclear-mark bg-unclear-bg'
-                : 'border-brand-line bg-white'}`}
+                ? 'border-unclear-mark'
+                : 'border-brand-line'}`}
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
@@ -160,7 +159,7 @@ export function KickoffReadiness({ analysis, onJumpToFinding, onAnnounce }: Prop
               </div>
 
               <label className="min-w-44">
-                <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-brand-muted">Client follow-up</span>
+                <span className="mb-1 block text-xs font-bold text-brand-muted">Client follow-up</span>
                 <select
                   aria-label={`Status for ${item.label}`}
                   value={item.status}
