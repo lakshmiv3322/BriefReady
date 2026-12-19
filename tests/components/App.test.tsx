@@ -84,4 +84,19 @@ describe('App AI review flow', () => {
       expect(screen.queryByText("The AI check couldn't finish, so this is the rule-based review.")).not.toBeInTheDocument();
     });
   });
+
+  it('ignores a late AI response after the user starts over', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('fetch', vi.fn((_input: RequestInfo | URL, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+      }),
+    ));
+
+    render(<App />);
+    await user.type(screen.getByLabelText('Client request'), 'Build a modern website');
+    await user.click(screen.getByRole('button', { name: 'Review request' }));
+    await user.click(await screen.findByRole('button', { name: 'Start over' }));
+    expect(screen.getByRole('heading', { name: "Paste the client's request" })).toBeInTheDocument();
+  });
 });

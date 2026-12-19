@@ -102,4 +102,18 @@ describe('R3-5 reply engine', () => {
       }
     }
   });
+
+  it('handles hostile, RTL, emoji and duplicate reply edge cases safely', () => {
+    const analysis = analyzeRules('Build a website.');
+    const hostile = analyzeReply(analysis, '<img src=x onerror=alert(1)>', 1);
+    expect(hostile.replyFindings).toEqual([]);
+    expect(hostile.proposals).toEqual([]);
+
+    const rtl = analyzeReply(analysis, 'الموقع يجب أن ينتهي في 20 November 2027', 1);
+    expect(() => analyzeReply(analysis, rtl.doc.text, 2)).not.toThrow();
+
+    const duplicate = analyzeReply(analysis, 'Deadline is 20 November 2027.', 1);
+    const repeated = analyzeReply({ ...analysis, docs: [...analysis.docs, duplicate.doc] }, duplicate.doc.text, 2);
+    expect(repeated.notice).toBe('duplicate-reply');
+  });
 });

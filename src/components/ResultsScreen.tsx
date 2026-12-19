@@ -15,6 +15,7 @@ import type { Analysis, Finding, Status } from '../core/types.js';
 import { getExpectationGaps } from '../core/expectationGap.js';
 import { PLAYBOOK_OPTIONS, detectPlaybook, recomputeWithPlaybook } from '../core/playbooks/index.js';
 import { groupFindings } from '../core/groupFindings.js';
+import { dismissFinding, editFinding, restoreFinding, dismissedFindings } from '../core/findingControls.js';
 import type { PlaybookId } from '../core/types.js';
 
 interface Props {
@@ -83,24 +84,23 @@ function FindingCard({
   finding,
   status,
   activeId,
-  scrollToCard,
-  setSelectedGapId,
+  onDismiss,
+  onEdit,
 }: {
   finding: Finding;
   status: Status;
   activeId: string | null;
-  scrollToCard: (findingId: string) => void;
-  setSelectedGapId: (findingId: string | null) => void;
+  onDismiss: (findingId: string) => void;
+  onEdit: (findingId: string, label: string, question: string) => void;
 }) {
   const Icon = statusIcon[status];
+  const [editing, setEditing] = useState(false);
+  const [label, setLabel] = useState(finding.label);
+  const [question, setQuestion] = useState(finding.question ?? '');
   return (
-    <button
-      type="button"
+    <article
       id={`finding-${finding.id}`}
-      onClick={() => {
-        scrollToCard(finding.id);
-        setSelectedGapId(finding.status === 'unclear' ? finding.id : null);
-      }}
+      role="group"
       className={`block w-full text-left rounded-card border p-4 ${activeId === finding.id ? 'border-brand-indigo ring-2 ring-brand-indigo-soft' : 'border-brand-line'} ${status === 'unclear' ? 'bg-unclear-bg' : 'bg-missing-bg'}`}
     >
       <div className="flex items-center gap-2">
@@ -112,7 +112,30 @@ function FindingCard({
       <p className="mt-2 text-sm text-brand-muted">{finding.reason}</p>
       <p className="mt-1 text-xs text-brand-muted">{copy.statusHelp[status]}</p>
       {finding.question && <p className="mt-2 text-sm font-semibold">{finding.question}</p>}
-    </button>
+      {editing ? (
+        <div className="mt-3 space-y-2 rounded-input border border-brand-line bg-white p-3">
+          <label className="block text-xs font-bold">
+            Finding label
+            <input className="mt-1 min-h-11 w-full rounded-input border border-brand-line px-3" value={label} maxLength={120} onChange={(event) => setLabel(event.target.value)} />
+          </label>
+          {finding.status !== 'confirmed' && (
+            <label className="block text-xs font-bold">
+              Question
+              <input className="mt-1 min-h-11 w-full rounded-input border border-brand-line px-3" value={question} maxLength={140} onChange={(event) => setQuestion(event.target.value)} />
+            </label>
+          )}
+          <div className="flex gap-2">
+            <button type="button" className="min-h-11 rounded-input bg-brand-indigo px-3 text-sm font-bold text-white" onClick={() => { onEdit(finding.id, label, question); setEditing(false); }}>Save finding</button>
+            <button type="button" className="min-h-11 rounded-input border border-brand-line px-3 text-sm font-bold" onClick={() => { setLabel(finding.label); setQuestion(finding.question ?? ''); setEditing(false); }}>Reset</button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-3 flex gap-2">
+          <button type="button" className="min-h-11 rounded-input border border-brand-line px-3 text-sm font-bold" onClick={() => setEditing(true)}>Edit finding</button>
+          <button type="button" className="min-h-11 rounded-input px-3 text-sm font-bold text-missing-fg" onClick={() => onDismiss(finding.id)}>Not relevant</button>
+        </div>
+      )}
+    </article>
   );
 }
 
@@ -210,6 +233,21 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
     if (typeof card?.scrollIntoView === 'function') {
       card.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
+  };
+  const onDismissFinding = (findingId: string) => {
+    const next = dismissFinding(analysis, findingId);
+    setAnalysis(next);
+    setAnnouncement('Finding dismissed. Review counts and generated tools updated.');
+  };
+  const onRestoreFinding = (findingId: string) => {
+    const next = restoreFinding(analysis, findingId);
+    setAnalysis(next);
+    setAnnouncement('Finding restored.');
+  };
+  const onEditFinding = (findingId: string, label: string, question: string) => {
+    const next = editFinding(analysis, findingId, { label, question });
+    setAnalysis(next);
+    setAnnouncement('Finding updated. The quote was not changed.');
   };
   const requestNavigation = (target: 'back' | 'start-over') => {
     if (dirty) {
@@ -659,7 +697,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
                               <p className="mt-1 text-xs text-brand-muted">Confirmed details in this category.</p>
                               <div className="mt-2 space-y-3">
                                 {group.findings.map((finding) => (
-                                  <FindingCard key={finding.id} finding={finding} status={status} activeId={activeId} setSelectedGapId={setSelectedGapId} scrollToCard={scrollToCard} />
+                                  <FindingCard key={finding.id} finding={finding} status={status} activeId={activeId} onDismiss={onDismissFinding} onEdit={onEditFinding} />
                                 ))}
                               </div>
                             </section>
@@ -671,7 +709,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
                           <p className="mt-1 text-xs text-brand-muted">Confirmed details in this category.</p>
                           <div className="mt-2 space-y-3">
                             {group.findings.map((finding) => (
-                              <FindingCard key={finding.id} finding={finding} status={status} activeId={activeId} setSelectedGapId={setSelectedGapId} scrollToCard={scrollToCard} />
+                              <FindingCard key={finding.id} finding={finding} status={status} activeId={activeId} onDismiss={onDismissFinding} onEdit={onEditFinding} />
                             ))}
                           </div>
                         </section>
@@ -711,6 +749,24 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
                 </div>
               );
             })
+          )}
+          {dismissedFindings(analysis).length > 0 && (
+            <details className="mt-6 rounded-card border border-brand-line bg-white p-4">
+              <summary className="cursor-pointer min-h-11 font-bold text-brand-muted">
+                Dismissed ({dismissedFindings(analysis).length})
+              </summary>
+              <div className="mt-3 space-y-2">
+                {dismissedFindings(analysis).map((finding) => (
+                  <div key={finding.id} className="flex items-center justify-between gap-3 rounded-input border border-brand-line p-3">
+                    <div>
+                      <p className="font-bold">{finding.label}</p>
+                      {finding.quote && <p className="mt-1 text-sm text-brand-muted">“{finding.quote}”</p>}
+                    </div>
+                    <button type="button" onClick={() => onRestoreFinding(finding.id)} className="min-h-11 rounded-input border border-brand-line px-3 text-sm font-bold">Restore</button>
+                  </div>
+                ))}
+              </div>
+            </details>
           )}
           </div>
         </section>

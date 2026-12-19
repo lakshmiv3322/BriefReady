@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { useState } from 'react';
 import { MAX_INPUT_CHARS, MIN_INPUT_CHARS } from '../core/constants.js';
 import { analyzeRules, InputError } from '../core/analyze.js';
 import { sanitizeInput, validateInput } from '../core/text.js';
@@ -19,6 +20,7 @@ interface Props {
 
 export function InputScreen({ text, onTextChange, onClear, onReview, onError, useAi = true, onUseAiChange }: Props) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [submitting, setSubmitting] = useState(false);
   const featuredSamples = [
     { ...REQUEST_SAMPLES[0], description: 'Vague', hint: 'Several words need an exact answer.' },
     { ...REQUEST_SAMPLES[2], description: 'Detailed', hint: 'Most scope and delivery details are explicit.' },
@@ -38,7 +40,8 @@ export function InputScreen({ text, onTextChange, onClear, onReview, onError, us
   }
 
   const submit = () => {
-    if (invalid) return;
+    if (invalid || submitting) return;
+    setSubmitting(true);
     try {
       onReview(analyzeRules(text));
     } catch (error) {
@@ -111,7 +114,7 @@ export function InputScreen({ text, onTextChange, onClear, onReview, onError, us
               />
               <span>Use AI check</span>
             </label>
-            <button type="button" onClick={submit} disabled={invalid} aria-describedby="request-helper" className="min-h-11 rounded-input bg-brand-indigo px-5 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" onClick={submit} disabled={invalid || submitting} aria-describedby="request-helper" className="min-h-11 rounded-input bg-brand-indigo px-5 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
               {copy.primaryButton}
             </button>
             <button type="button" onClick={onClear} className="min-h-11 rounded-input px-4 py-3 font-bold text-brand-muted hover:bg-brand-indigo-soft">

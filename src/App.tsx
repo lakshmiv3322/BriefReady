@@ -12,10 +12,12 @@ export default function App() {
   const [state, dispatch] = useReducer(appReducer, initialAppState);
   const [useAi, setUseAi] = useState(true);
   const aiController = useRef<AbortController | null>(null);
+  const aiRequestId = useRef(0);
 
   useEffect(() => () => aiController.current?.abort(), []);
 
   const review = (analysis: Analysis) => {
+    const requestId = ++aiRequestId.current;
     dispatch({ type: 'review', analysis });
     if (!useAi) {
       aiController.current?.abort();
@@ -29,7 +31,7 @@ export default function App() {
     dispatch({ type: 'ai-running' });
     void requestAiFindings(analysis.text, { signal: controller.signal, timeoutMs: 27_000 })
       .then((result) => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || aiRequestId.current !== requestId) return;
         if (!result.candidates) {
           dispatch({
             type: 'ai-settle',
@@ -50,10 +52,11 @@ export default function App() {
         });
       })
       .finally(() => {
-        if (aiController.current === controller) aiController.current = null;
+        if (aiRequestId.current === requestId && aiController.current === controller) aiController.current = null;
       });
   };
   const skipAi = () => {
+    aiRequestId.current += 1;
     aiController.current?.abort();
     aiController.current = null;
     if (state.analysis) {
@@ -77,11 +80,13 @@ export default function App() {
         <ResultsScreen
           analysis={state.analysis}
           onBack={() => {
+            aiRequestId.current += 1;
             aiController.current?.abort();
             aiController.current = null;
             dispatch({ type: 'back' });
           }}
           onStartOver={() => {
+            aiRequestId.current += 1;
             aiController.current?.abort();
             aiController.current = null;
             dispatch({ type: 'start-over' });
