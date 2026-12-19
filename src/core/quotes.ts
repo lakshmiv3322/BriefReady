@@ -1,4 +1,4 @@
-import type { Finding } from './types.js';
+import type { Finding, SourceDoc } from './types.js';
 
 export interface NormalizedText {
   norm: string;
@@ -82,7 +82,12 @@ export function locateQuote(original: string, quote: string): { start: number; e
   return { start, end };
 }
 
-export function validateFinding(text: string, finding: Finding): string | null {
+export function validateFinding(textOrDocs: string | SourceDoc[], finding: Finding): string | null {
+  const docs = typeof textOrDocs === 'string'
+    ? [{ id: 'request', kind: 'request' as const, label: 'Request', text: textOrDocs }]
+    : textOrDocs;
+  const doc = docs.find((candidate) => candidate.id === finding.docId);
+  if (!doc) return 'Finding source document not found';
   if (!finding.label.trim() || finding.label.length > 120 || finding.label.includes('\n')) {
     return 'Invalid finding label';
   }
@@ -104,7 +109,7 @@ export function validateFinding(text: string, finding: Finding): string | null {
     if (finding.quote === null || finding.start === null || finding.end === null) {
       return 'Quoted findings require quote offsets';
     }
-    if (text.slice(finding.start, finding.end) !== finding.quote) {
+    if (doc.text.slice(finding.start, finding.end) !== finding.quote) {
       return 'Quote offset mismatch';
     }
   }

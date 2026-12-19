@@ -2,7 +2,10 @@ import type { Finding, Question } from './types.js';
 import { DECISION_CATALOG } from './decisions.js';
 
 export function buildQuestions(findings: Finding[]): Question[] {
-  const unsettled = findings.filter((finding) => finding.status === 'unclear' || finding.status === 'missing');
+  const unsettled = findings.filter((finding) =>
+    finding.state === 'active' &&
+    (finding.status === 'unclear' || finding.status === 'missing'),
+  );
   const grouped = new Map<string, Finding[]>();
 
   for (const finding of unsettled) {

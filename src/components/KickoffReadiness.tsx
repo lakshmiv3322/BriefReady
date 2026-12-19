@@ -39,7 +39,7 @@ function createItems(analysis: Analysis): TrackerItem[] {
 
   return candidates.slice(0, 10).map((question) => {
     const related = question.findingIds
-      .map((id) => analysis.findings.find((finding) => finding.id === id))
+      .map((id) => analysis.findings.find((finding) => finding.id === id && finding.state === 'active'))
       .find((finding) => finding !== undefined);
     const label = labelForDecision(question.decision, related?.label ?? 'Open decision');
     const reason = related?.quote

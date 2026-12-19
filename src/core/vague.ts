@@ -368,6 +368,8 @@ export function findVagueTerms(text: string): Finding[] {
       reason: match.entry.reasonTemplate,
       question: match.entry.questionTemplate(match.quote),
       source: 'rule',
+      docId: 'request',
+      state: 'active',
     };
 
     if (validateFinding(text, finding) === null) {

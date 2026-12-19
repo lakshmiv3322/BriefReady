@@ -79,6 +79,8 @@ describe('validateFinding', () => {
       reason: 'The request names a website.',
       question: null,
       source: 'rule',
+      docId: 'request',
+      state: 'active',
     };
     expect(validateFinding(text, finding)).toBeNull();
   });
@@ -96,6 +98,8 @@ describe('validateFinding', () => {
       reason: 'The style is vague.',
       question: 'What visual style do you want?',
       source: 'rule',
+      docId: 'request',
+      state: 'active',
     };
     expect(validateFinding('Build a modern website', finding)).not.toBeNull();
   });

@@ -1,5 +1,38 @@
 export type Status = 'confirmed' | 'unclear' | 'missing';
-export type Source = 'rule' | 'model';
+export type Source = 'rule' | 'model' | 'user';
+export type FindingState = 'active' | 'resolved' | 'superseded' | 'dismissed';
+
+export interface SourceDoc {
+  id: string;
+  kind: 'request' | 'reply';
+  label: string;
+  text: string;
+}
+
+export type PlaybookId =
+  | 'general'
+  | 'website'
+  | 'ecommerce'
+  | 'mobile_app'
+  | 'branding'
+  | 'video'
+  | 'writing'
+  | 'dashboard';
+
+export interface Evidence {
+  docId: string;
+  quote: string;
+  start: number;
+  end: number;
+  findingId: string;
+}
+
+export interface PlaybookSelection {
+  id: PlaybookId;
+  origin: 'auto' | 'manual';
+  triggers: Evidence[];
+  confidence: 'high' | 'medium' | 'low' | 'none';
+}
 export type Category =
   | 'project'
   | 'deliverable'
@@ -56,6 +89,10 @@ export interface Finding {
   reason: string;
   question: string | null;
   source: Source;
+  docId: string;
+  state: FindingState;
+  supersedes?: string;
+  resolvedBy?: string;
 }
 
 export interface Question {
@@ -75,6 +112,8 @@ export interface Analysis {
   scopeRisks: ScopeRisk[];
   mode: 'rules' | 'rules+ai';
   isProjectRequest: boolean;
+  docs: SourceDoc[];
+  playbook: PlaybookSelection;
 }
 
 export interface ScopeRisk {

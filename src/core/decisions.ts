@@ -90,6 +90,8 @@ export function evaluateDecisions(
       reason: 'The request does not settle this detail.',
       question: decision.questionTemplate,
       source: 'rule',
+      docId: 'request',
+      state: 'active',
     });
   }
 
@@ -109,6 +111,8 @@ export function evaluateDecisions(
       reason: 'The request does not say whether users need accounts or sign-in.',
       question: 'Will people need accounts or sign-in? If so, what should that include?',
       source: 'rule',
+      docId: 'request',
+      state: 'active',
     });
   }
 

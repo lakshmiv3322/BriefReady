@@ -7,7 +7,7 @@ export interface FindingGroup {
 }
 
 export function groupFindings(findings: Finding[]): FindingGroup[] {
-  const confirmed = findings.filter((finding) => finding.status === 'confirmed');
+  const confirmed = findings.filter((finding) => finding.status === 'confirmed' && finding.state === 'active');
   const groups = new Map<string, FindingGroup>();
   for (const finding of confirmed) {
     const key = finding.decision ?? finding.category;

@@ -56,7 +56,7 @@ export function briefReducer(state: BriefEditorState, action: BriefAction): Brie
               ...item,
               text: action.text,
               tbc: isTbc ? false : item.tbc,
-              quote: isTbc ? null : item.quote,
+              evidence: isTbc ? [] : item.evidence,
             };
           }),
         };
@@ -76,7 +76,7 @@ export function briefReducer(state: BriefEditorState, action: BriefAction): Brie
                 {
                   id: `${action.sectionKey}-added-${crypto.randomUUID()}`,
                   text: '',
-                  quote: null,
+                  evidence: [],
                   tbc: false,
                 },
               ],
@@ -159,7 +159,7 @@ export function briefReducer(state: BriefEditorState, action: BriefAction): Brie
           text: '',
           checked: false,
           kind: action.kind,
-          quote: null,
+          evidence: [],
         },
       ],
     };

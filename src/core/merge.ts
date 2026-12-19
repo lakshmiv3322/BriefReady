@@ -70,6 +70,8 @@ export function mergeModelFindings(
         reason,
         question: question && question.length > 0 ? question : `What detail should we confirm about ${label.toLowerCase()}?`,
         source: 'model',
+        docId: 'request',
+        state: 'active',
       };
       if (validateFinding(analysis.text, finding) === null) {
         findings.push(finding);
@@ -117,6 +119,8 @@ export function mergeModelFindings(
           reason,
           question: question ?? overlap.question,
           source: 'model',
+          docId: 'request',
+          state: 'active',
         };
         if (unclear.question && validateFinding(analysis.text, unclear) === null) {
           const index = findings.indexOf(overlap);
@@ -141,6 +145,8 @@ export function mergeModelFindings(
       reason,
       question: candidate.status === 'confirmed' ? null : question ?? 'Which option would you like to confirm?',
       source: 'model',
+      docId: 'request',
+      state: 'active',
     };
     if (validateFinding(analysis.text, finding) === null) {
       findings.push(finding);

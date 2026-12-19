@@ -9,8 +9,8 @@ describe('brief generation', () => {
     const brief = generateBrief(analyzeRules(SAMPLE_REQUESTS[1].text));
     const pages = brief.sections.find((section) => section.key === 'pages');
     const features = brief.sections.find((section) => section.key === 'features');
-    expect(pages?.items).toEqual([{ id: 'pages-tbc', text: TBC, quote: null, tbc: true }]);
-    expect(features?.items).toEqual([{ id: 'features-tbc', text: TBC, quote: null, tbc: true }]);
+    expect(pages?.items).toEqual([{ id: 'pages-tbc', text: TBC, evidence: [], tbc: true }]);
+    expect(features?.items).toEqual([{ id: 'features-tbc', text: TBC, evidence: [], tbc: true }]);
   });
 
   it('creates a bakery brief with confirmed evidence only', () => {
@@ -20,8 +20,8 @@ describe('brief generation', () => {
     expect(deliverables?.items.map((item) => item.text).join(' ').toLowerCase()).toContain('website');
     for (const section of brief.sections) {
       for (const item of section.items) {
-        if (!item.tbc && item.quote) {
-          expect(analysis.text).toContain(item.quote);
+        if (!item.tbc && item.evidence[0]) {
+          expect(analysis.text).toContain(item.evidence[0].quote);
         }
       }
     }

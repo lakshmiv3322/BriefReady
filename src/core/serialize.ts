@@ -12,8 +12,8 @@ export function briefToMarkdown(
     for (const item of section.items) {
       if (!item.text.trim()) continue;
       lines.push(`- ${item.text}`);
-      if (opts.includeQuotes && item.quote) {
-        lines.push(`  - Source: "${item.quote}"`);
+      if (opts.includeQuotes && item.evidence[0]) {
+        lines.push(`  - Source: "${item.evidence[0].quote}"`);
       }
     }
     lines.push('');
@@ -31,8 +31,8 @@ export function briefToPlainText(
     for (const item of section.items) {
       if (!item.text.trim()) continue;
       lines.push(`- ${item.text}`);
-      if (opts.includeQuotes && item.quote) {
-        lines.push(`  Source: "${item.quote}"`);
+      if (opts.includeQuotes && item.evidence[0]) {
+        lines.push(`  Source: "${item.evidence[0].quote}"`);
       }
     }
     lines.push('');

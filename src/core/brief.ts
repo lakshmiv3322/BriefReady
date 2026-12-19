@@ -1,12 +1,12 @@
 import { TBC } from './constants.js';
 import { PROJECT_TYPE_LABELS } from './constants.js';
 import { DECISION_CATALOG } from './decisions.js';
-import type { Analysis, Finding } from './types.js';
+import type { Analysis, Evidence, Finding } from './types.js';
 
 export interface BriefItem {
   id: string;
   text: string;
-  quote: string | null;
+  evidence: Evidence[];
   tbc: boolean;
 }
 
@@ -37,7 +37,7 @@ export interface ChecklistItem {
   text: string;
   checked: boolean;
   kind: 'deliverable' | 'client' | 'confirm';
-  quote: string | null;
+  evidence: Evidence[];
 }
 
 const sectionTitles: Record<SectionKey, string> = {
@@ -54,16 +54,25 @@ const sectionTitles: Record<SectionKey, string> = {
 };
 
 function confirmed(a: Analysis): Finding[] {
-  return a.findings.filter((finding) => finding.status === 'confirmed');
+  return a.findings.filter((finding) => finding.status === 'confirmed' && finding.state === 'active');
 }
 
 function item(finding: Finding, text?: string): BriefItem {
+  const evidence = finding.quote && finding.start !== null && finding.end !== null
+    ? [{ docId: finding.docId, quote: finding.quote, start: finding.start, end: finding.end, findingId: finding.id }]
+    : [];
   return {
     id: finding.id,
     text: text ?? finding.label,
-    quote: finding.quote,
+    evidence,
     tbc: false,
   };
+}
+
+function evidenceForFinding(finding: Finding): Evidence[] {
+  return finding.quote && finding.start !== null && finding.end !== null
+    ? [{ docId: finding.docId, quote: finding.quote, start: finding.start, end: finding.end, findingId: finding.id }]
+    : [];
 }
 
 function addSection(
@@ -74,7 +83,7 @@ function addSection(
   sections.push({
     key,
     title: sectionTitles[key],
-    items: items.length > 0 ? items : [{ id: `${key}-tbc`, text: TBC, quote: null, tbc: true }],
+    items: items.length > 0 ? items : [{ id: `${key}-tbc`, text: TBC, evidence: [], tbc: true }],
   });
 }
 
@@ -89,9 +98,23 @@ export function generateBrief(a: Analysis): Brief {
     )?.[1]?.trim();
     const label = PROJECT_TYPE_LABELS[a.projectType];
     const summary = subject ? `${label} for ${subject}` : label;
-    addSection(sections, 'summary', [
-      { id: 'summary-project', text: summary, quote: project?.quote ?? null, tbc: false },
-    ]);
+    const projectEvidence = project?.quote && project.start !== null && project.end !== null
+      ? [{ docId: project.docId, quote: project.quote, start: project.start, end: project.end, findingId: project.id }]
+      : [];
+    const summaryItem: BriefItem = projectEvidence.length > 0
+      ? {
+          id: 'summary-project',
+          text: summary,
+          evidence: projectEvidence,
+          tbc: false,
+        }
+      : {
+          id: 'summary-tbc',
+          text: TBC,
+          evidence: [],
+          tbc: true,
+        };
+    addSection(sections, 'summary', [summaryItem]);
   } else {
     addSection(sections, 'summary', []);
   }
@@ -197,7 +220,7 @@ export function generateChecklist(a: Analysis): ChecklistItem[] {
         text: `Build: ${finding.label}`,
         checked: false,
         kind: 'deliverable',
-        quote: finding.quote,
+        evidence: evidenceForFinding(finding),
       });
     }
     if (finding.category === 'feature') {
@@ -206,7 +229,7 @@ export function generateChecklist(a: Analysis): ChecklistItem[] {
         text: `Build: ${finding.label}`,
         checked: false,
         kind: 'deliverable',
-        quote: finding.quote,
+        evidence: evidenceForFinding(finding),
       });
     }
     if (finding.category === 'responsibility') {
@@ -218,14 +241,14 @@ export function generateChecklist(a: Analysis): ChecklistItem[] {
           : `Client to provide: ${finding.quote ?? finding.label}`,
         checked: false,
         kind: 'client',
-        quote: finding.quote,
+        evidence: evidenceForFinding(finding),
       });
     }
   }
 
   const seenDecisions = new Set<string>();
   for (const finding of a.findings) {
-    if (finding.status === 'confirmed') continue;
+    if (finding.status === 'confirmed' || finding.state !== 'active') continue;
     if (finding.decision && seenDecisions.has(finding.decision)) continue;
     if (finding.decision) seenDecisions.add(finding.decision);
     const checklistLabel = DECISION_CATALOG.find((decision) => decision.id === finding.decision)?.checklistLabel;
@@ -234,7 +257,7 @@ export function generateChecklist(a: Analysis): ChecklistItem[] {
       text: checklistLabel ?? `Confirm with client: ${finding.label}`,
       checked: false,
       kind: 'confirm',
-      quote: finding.quote,
+      evidence: evidenceForFinding(finding),
     });
   }
 

@@ -16,6 +16,8 @@ function finding(overrides: Partial<Finding>): Finding {
     reason: 'Explicit acceptance wording.',
     question: null,
     source: 'rule',
+    docId: 'request',
+    state: 'active',
     ...overrides,
   };
 }

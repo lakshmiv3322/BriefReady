@@ -100,6 +100,8 @@ function createFinding(
     reason,
     question: null,
     source: 'rule',
+    docId: 'request',
+    state: 'active',
   };
   return validateFinding(text, finding) === null ? finding : null;
 }
@@ -181,6 +183,8 @@ export function extractConfirmed(text: string): { projectType: ProjectType | nul
         reason: '“Portfolio” does not specify whether the deliverable is a website or another format.',
         question: 'Should this portfolio be a website, a PDF, or another format?',
         source: 'rule',
+        docId: 'request',
+        state: 'active',
       };
       if (validateFinding(text, finding) === null) findings.push(finding);
     }

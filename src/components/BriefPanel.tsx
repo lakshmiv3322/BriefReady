@@ -80,8 +80,8 @@ export function BriefPanel({ generatedBrief, generatedChecklist, onDirtyChange, 
               <div key={item.id} className={item.tbc ? 'rounded-input border border-unclear-mark bg-unclear-bg p-3' : 'rounded-input border border-brand-line p-3'}>
                 <div className="mb-2 flex items-center gap-2">
                   {item.tbc && <span className="rounded-pill bg-unclear-mark px-2 py-1 text-xs font-bold text-unclear-fg">TBC</span>}
-                  {item.quote === null && !item.tbc && <span className="rounded-pill bg-brand-indigo-soft px-2 py-1 text-xs font-bold text-brand-indigo">Added by you</span>}
-                  {item.quote && <span className="text-xs text-brand-muted">Source quote</span>}
+                  {item.evidence.length === 0 && !item.tbc && <span className="rounded-pill bg-brand-indigo-soft px-2 py-1 text-xs font-bold text-brand-indigo">Added by you</span>}
+                  {item.evidence.length > 0 && <span className="text-xs text-brand-muted">Source quote</span>}
                 </div>
                 <label className="sr-only" htmlFor={`brief-${section.key}-${item.id}`}>{`${section.title} item ${index + 1}`}</label>
                 <textarea
@@ -91,12 +91,12 @@ export function BriefPanel({ generatedBrief, generatedChecklist, onDirtyChange, 
                   onChange={(event) => dispatch({ type: 'edit-item', sectionKey: section.key, itemId: item.id, text: event.target.value })}
                   className="w-full resize-y rounded-input border border-brand-line bg-white px-3 py-2"
                 />
-                {item.quote && (
+                {item.evidence.length > 0 && (
                   <button type="button" className="mt-2 text-sm text-brand-muted" onClick={() => dispatch({ type: 'reset-item', sectionKey: section.key, itemId: item.id })}>
                     Reset item
                   </button>
                 )}
-                {item.quote && <p className="mt-1 text-xs text-brand-muted">“{item.quote}”</p>}
+                {item.evidence[0] && <p className="mt-1 text-xs text-brand-muted">“{item.evidence[0].quote}”</p>}
                 <button type="button" onClick={() => dispatch({ type: 'remove-item', sectionKey: section.key, itemId: item.id })} className="mt-2 mr-2 min-h-11 rounded-input px-3 text-sm font-bold text-missing-fg">Remove</button>
               </div>
             ))}

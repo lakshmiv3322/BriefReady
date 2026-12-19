@@ -16,7 +16,7 @@ describe('briefReducer', () => {
     const pages = state.brief.sections.find((section) => section.key === 'pages');
     expect(pages?.items[0]?.text).toBe('Home and Contact');
     expect(pages?.items[0]?.tbc).toBe(false);
-    expect(pages?.items[0]?.quote).toBeNull();
+    expect(pages?.items[0]?.evidence).toEqual([]);
   });
 
   it('reset all restores generated content', () => {

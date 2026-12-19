@@ -14,8 +14,9 @@
     "format": "prettier --write .",
     "typecheck": "tsc -b && tsc -p tsconfig.server.json --noEmit",
     "test": "vitest",
-    "test:run": "vitest run",
+    "test:run": "vitest run --pool=threads --maxWorkers=1",
     "test:e2e": "playwright test",
+    "eval": "vitest run tests/eval.test.ts --pool=threads --maxWorkers=1",
     "verify:build": "node scripts/verify-build.mjs",
     "check": "npm run lint && npm run typecheck && npm run test:run && npm run build && npm run verify:build"
   },

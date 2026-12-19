@@ -109,5 +109,7 @@ export function analyzeRules(rawText: string): Analysis {
     scopeRisks,
     mode: 'rules',
     isProjectRequest,
+    docs: [{ id: 'request', kind: 'request', label: 'Request', text }],
+    playbook: { id: 'general', origin: 'auto', triggers: [], confidence: 'none' },
   };
 }

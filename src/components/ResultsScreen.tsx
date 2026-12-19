@@ -124,12 +124,14 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
   }
 
   const counts = {
-    confirmed: analysis.findings.filter((finding) => finding.status === 'confirmed').length,
-    unclear: analysis.findings.filter((finding) => finding.status === 'unclear').length,
-    missing: analysis.findings.filter((finding) => finding.status === 'missing').length,
+    confirmed: analysis.findings.filter((finding) => finding.status === 'confirmed' && finding.state === 'active').length,
+    unclear: analysis.findings.filter((finding) => finding.status === 'unclear' && finding.state === 'active').length,
+    missing: analysis.findings.filter((finding) => finding.status === 'missing' && finding.state === 'active').length,
   };
   const selectedGap = expectationGaps.find((gap) => gap.findingId === selectedGapId) ?? null;
-  const visible = analysis.findings.filter((finding) => filter === 'all' || finding.status === filter);
+  const visible = analysis.findings.filter((finding) =>
+    finding.state === 'active' && (filter === 'all' || finding.status === filter),
+  );
   const scrollToCard = (findingId: string) => {
     setActiveId(findingId);
     const card = document.getElementById(`finding-${findingId}`);

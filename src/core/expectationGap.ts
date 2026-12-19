@@ -138,7 +138,7 @@ export function getExpectationGaps(findings: Finding[]): ExpectationGap[] {
   const gaps: ExpectationGap[] = [];
 
   for (const finding of findings) {
-    if (finding.status !== 'unclear' || finding.quote === null) continue;
+    if (finding.status !== 'unclear' || finding.state !== 'active' || finding.quote === null) continue;
     const quote = finding.quote.trim();
     const normalised = quote.toLowerCase().replace(/[.\u2010-\u2015]/gu, (character) =>
       character === '.' ? '.' : '-',

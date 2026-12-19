@@ -1,0 +1,131 @@
+{
+  "generatedAt": "2026-12-18",
+  "falseConfirmThreshold": 0.24,
+  "methodology": {
+    "quoteValidity": "Exact substring and offsets checked against the source text.",
+    "statusMatch": "Status equal; missing matches equal decision; quoted findings overlap at least 50% of the shorter span.",
+    "falseConfirmRate": "Confirmed predictions without a matching gold Confirmed finding divided by predicted Confirmed findings."
+  },
+  "dev": {
+    "caseCount": 30,
+    "quoteValidity": 1,
+    "falseConfirmRate": 0.333,
+    "unsupportedBriefLines": 0,
+    "notARequestAccuracy": 1,
+    "confirmed": {
+      "precision": 0.6222222222222222,
+      "recall": 0.5283018867924528,
+      "f1": 0.5714285714285715,
+      "predicted": 45,
+      "gold": 53,
+      "matched": 28
+    },
+    "unclear": {
+      "precision": 0.8181818181818182,
+      "recall": 0.75,
+      "f1": 0.7826086956521738,
+      "predicted": 11,
+      "gold": 12,
+      "matched": 9
+    },
+    "missing": {
+      "precision": 0.008064516129032258,
+      "recall": 0.3333333333333333,
+      "f1": 0.015748031496062992,
+      "predicted": 248,
+      "gold": 6,
+      "matched": 2
+    }
+  },
+  "heldoutFirstRun": {
+    "caseCount": 12,
+    "quoteValidity": 1,
+    "falseConfirmRate": 0.231,
+    "unsupportedBriefLines": 0,
+    "notARequestAccuracy": 1,
+    "confirmed": {
+      "precision": 0.7692307692307693,
+      "recall": 0.4166666666666667,
+      "f1": 0.5405405405405406,
+      "predicted": 13,
+      "gold": 24,
+      "matched": 10
+    },
+    "unclear": {
+      "precision": 0.6,
+      "recall": 0.6,
+      "f1": 0.6,
+      "predicted": 5,
+      "gold": 5,
+      "matched": 3
+    },
+    "missing": {
+      "precision": 0,
+      "recall": 1,
+      "f1": 0,
+      "predicted": 96,
+      "gold": 0,
+      "matched": 0
+    }
+  },
+  "heldoutFinal": {
+    "caseCount": 12,
+    "quoteValidity": 1,
+    "falseConfirmRate": 0.231,
+    "unsupportedBriefLines": 0,
+    "notARequestAccuracy": 1,
+    "confirmed": {
+      "precision": 0.7692307692307693,
+      "recall": 0.4166666666666667,
+      "f1": 0.5405405405405406,
+      "predicted": 13,
+      "gold": 24,
+      "matched": 10
+    },
+    "unclear": {
+      "precision": 0.6,
+      "recall": 0.6,
+      "f1": 0.6,
+      "predicted": 5,
+      "gold": 5,
+      "matched": 3
+    },
+    "missing": {
+      "precision": 0,
+      "recall": 1,
+      "f1": 0,
+      "predicted": 96,
+      "gold": 0,
+      "matched": 0
+    }
+  },
+  "heldoutFixedCases": [],
+  "replyResolution": {
+    "available": false,
+    "wrongResolutionRate": null
+  },
+  "failureExamples": [
+    {
+      "id": "heldout-001",
+      "falseConfirms": [],
+      "missedConfirmed": [
+        "About, Work and Contact"
+      ]
+    },
+    {
+      "id": "heldout-002",
+      "falseConfirms": [],
+      "missedConfirmed": [
+        "company site"
+      ]
+    },
+    {
+      "id": "heldout-003",
+      "falseConfirms": [],
+      "missedConfirmed": [
+        "250 handmade items",
+        "Shipping within Delhi only"
+      ]
+    }
+  ]
+}
