@@ -134,8 +134,8 @@ For details, see [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
 | Validation        | Zod                                                                 |
 | Tests             | Vitest, jsdom, Testing Library, Playwright                          |
 | Quality           | ESLint, TypeScript, Prettier                                        |
-| Font              | Inter Variable served from the local package                        |
-| State             | React `useState` and `useReducer`; no routing library               |
+| Font              | Inter Variable and Source Serif 4 served from local font packages   |
+| State and routing | React `useState` / `useReducer`, `AppStateContext`, and `react-router-dom` v7 routes: `/` landing, `/app` workspace, `/accuracy`, `/privacy`, and `*` |
 
 ## AI and tool disclosure
 
@@ -148,10 +148,12 @@ For details, see [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
 | Package                       | Licence    |
 | ----------------------------- | ---------- |
 | `@fontsource-variable/inter`  | OFL-1.1    |
+| `@fontsource-variable/source-serif-4` | OFL-1.1 |
 | `clsx`                        | MIT        |
 | `lucide-react`                | ISC        |
 | `react`                       | MIT        |
 | `react-dom`                   | MIT        |
+| `react-router-dom`            | MIT        |
 | `zod`                         | MIT        |
 | `@eslint/js`                  | MIT        |
 | `@playwright/test`            | Apache-2.0 |
@@ -189,9 +191,9 @@ For details, see [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
 Latest verification:
 
 - `npm run verify:docs`: passed; documentation link check scanned 7 required documents.
-- `npm run check`: passed; 36 unit-test files and 241 tests passed, TypeScript and ESLint passed, production build completed, and 17 output files passed the secret scan.
+- `npm run check`: passed; 36 unit-test files and 243 tests passed, TypeScript and ESLint passed, production build completed, and 17 output files passed the secret scan.
 - `npm run test:e2e`: passed; 12 Chromium tests.
-- Bundle: 148.88 kB gzip for the JavaScript bundle (under 165 kB); Vite also reports a 518.78 kB uncompressed chunk warning.
+- Bundle: 149.48 kB gzip for the JavaScript bundle (under 165 kB); Vite also reports a 520.30 kB uncompressed chunk warning.
 - Evaluation summary: 50 development and 24 held-out synthetic request cases, plus 16 paired reply cases. Held-out false-confirm rate 0.0%; confirmed recall 55.6%; unclear F1 66.7%; missing F1 3.8%; reply precision 67.9%; reply recall 46.3%. These are synthetic-team measurements, not real-world accuracy guarantees.
 - `npm audit --omit=dev`: passed; 0 vulnerabilities.
 - Production preview API: returned HTTP 200 with `{"ok":false,"code":"DISABLED"}` when AI was unconfigured.

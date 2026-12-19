@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { analyzeReply, applyProposals, createManualProposal, openQuestions } from '../core/reply.js';
+import { analyzeReply, applyProposals, createManualProposal, openQuestions, undoAppliedReply } from '../core/reply.js';
 import { diffBriefs } from '../core/briefDiff.js';
 import { generateBrief } from '../core/brief.js';
 import { sanitizeInput, validateInput } from '../core/text.js';
@@ -22,7 +22,7 @@ export function ClientReply({ analysis, onAnalysisChange, onAnnounce, onApplied,
   const [result, setResult] = useState<ReturnType<typeof analyzeReply> | null>(null);
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [history, setHistory] = useState<Array<{
-    analysis: Analysis;
+    docId: string;
     brief: ReturnType<typeof generateBrief>;
   }>>([]);
   const [diffApplied, setDiffApplied] = useState(false);
@@ -130,7 +130,7 @@ export function ClientReply({ analysis, onAnalysisChange, onAnnounce, onApplied,
       return;
     }
     setApplying(true);
-    setHistory((current) => [...current, { analysis, brief: generateBrief(analysis) }]);
+    setHistory((current) => [...current, { docId: result.doc.id, brief: generateBrief(analysis) }]);
     const next = applyProposals(analysis, result.doc, proposals);
     setDiffApplied(true);
     onAnalysisChange(next);
@@ -142,12 +142,13 @@ export function ClientReply({ analysis, onAnalysisChange, onAnnounce, onApplied,
 
   const undo = () => {
     if (!latestSnapshot) return;
-    onAnalysisChange(latestSnapshot.analysis);
-    onApplied(latestSnapshot.analysis);
+    const restored = undoAppliedReply(analysis, latestSnapshot.docId);
+    onAnalysisChange(restored);
+    onApplied(restored);
     setHistory((current) => current.slice(0, -1));
     setDiffApplied(false);
-    setNotice('Last reply undone. Later review edits may also have been restored to the pre-reply analysis.');
-    onAnnounce('Last reply undone. Later review edits may also have been restored.');
+    setNotice('Latest reply changes undone. Other review edits are unchanged.');
+    onAnnounce('Latest reply changes undone. Other review edits are unchanged.');
   };
 
   const copyDiff = async () => {
@@ -317,7 +318,7 @@ export function ClientReply({ analysis, onAnalysisChange, onAnnounce, onApplied,
           <button type="button" disabled={acceptedCount === 0} onClick={apply} className="min-h-11 rounded-input bg-brand-indigo px-5 py-3 font-bold text-white disabled:opacity-50">Apply accepted changes</button>
           {latestSnapshot && <button type="button" onClick={undo} className="min-h-11 rounded-input border border-brand-line px-4 py-2 font-bold">Undo latest applied reply</button>}
           {latestSnapshot && <button type="button" onClick={addAnotherReply} disabled={analysis.docs.filter((doc) => doc.kind === 'reply').length >= 3} className="min-h-11 rounded-input border border-brand-line px-4 py-2 font-bold disabled:opacity-50">Add another reply</button>}
-          <button type="button" onClick={() => void sendFollowUp()} className="min-h-11 rounded-input border border-brand-line px-4 py-2 font-bold">Send follow-up for open questions</button>
+          <button type="button" onClick={() => void sendFollowUp()} className="min-h-11 rounded-input border border-brand-line px-4 py-2 font-bold">Copy follow-up for open questions</button>
           {diff && <button type="button" onClick={() => void copyDiff()} className="min-h-11 rounded-input border border-brand-line px-4 py-2 font-bold">Copy changes summary</button>}
         </div>
       )}

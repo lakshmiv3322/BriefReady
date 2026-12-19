@@ -6,9 +6,10 @@ import type { Analysis } from '../core/types.js';
 interface Props {
   analysis: Analysis;
   onJumpToFinding: (findingId: string) => void;
+  compact?: boolean;
 }
 
-export function ExpectationGap({ analysis, onJumpToFinding }: Props) {
+export function ExpectationGap({ analysis, onJumpToFinding, compact = false }: Props) {
   const gaps = getExpectationGaps(analysis.findings);
 
   if (gaps.length === 0) {
@@ -61,7 +62,7 @@ export function ExpectationGap({ analysis, onJumpToFinding }: Props) {
             </button>
           </div>
 
-          <div className="mt-5 grid gap-x-5 gap-y-4 md:grid-cols-3">
+          <div className={`mt-5 grid gap-x-5 gap-y-4 ${compact ? 'grid-cols-1' : 'md:grid-cols-3'}`}>
             {gap.readings.map((reading, readingIndex) => (
               <div
                 key={`${gap.findingId}-${reading.title}`}

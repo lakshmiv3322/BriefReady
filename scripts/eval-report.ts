@@ -48,12 +48,24 @@ function matchFinding(caseText: string, predicted: Finding, gold: GoldFinding): 
     goldSpan,
   ) >= 0.5;
 }
-function statusMetrics(caseList: EvalCase[], status: Status) {
+function analyzeCase(evalCase: EvalCase, usePlaybooks: boolean) {
+  const base = analyzeRules(evalCase.text);
+  if (!usePlaybooks) return base;
+  const detected = detectPlaybook(base.text, base.projectType);
+  return recomputeWithPlaybook(base, {
+    id: detected.id,
+    origin: 'auto',
+    triggers: detected.triggers,
+    confidence: detected.confidence,
+  });
+}
+
+function statusMetrics(caseList: EvalCase[], status: Status, usePlaybooks: boolean) {
   let predictedCount = 0;
   let goldCount = 0;
   let matched = 0;
   for (const evalCase of caseList) {
-    const predicted = analyzeRules(evalCase.text).findings.filter((finding) => finding.status === status);
+    const predicted = analyzeCase(evalCase, usePlaybooks).findings.filter((finding) => finding.status === status);
     const gold = evalCase.gold.filter((finding) => finding.status === status);
     predictedCount += predicted.length;
     goldCount += gold.length;
@@ -89,17 +101,7 @@ function evaluate(caseList: EvalCase[], usePlaybooks = false) {
   let nonRequestCorrect = 0;
   let nonRequestCount = 0;
   for (const evalCase of caseList) {
-    const base = analyzeRules(evalCase.text);
-    let analysis = base;
-    if (usePlaybooks) {
-      const detected = detectPlaybook(base.text, base.projectType);
-      analysis = recomputeWithPlaybook(base, {
-        id: detected.id,
-        origin: 'auto',
-        triggers: detected.triggers,
-        confidence: detected.confidence,
-      });
-    }
+    const analysis = analyzeCase(evalCase, usePlaybooks);
     for (const finding of analysis.findings) {
       if (finding.status === 'missing' || !finding.quote) continue;
       quoted += 1;
@@ -128,15 +130,49 @@ function evaluate(caseList: EvalCase[], usePlaybooks = false) {
     falseConfirmRate: round(predictedConfirmed === 0 ? 0 : falseConfirmed / predictedConfirmed),
     unsupportedBriefLines: unsupported,
     notARequestAccuracy: round(nonRequestCount === 0 ? 1 : nonRequestCorrect / nonRequestCount),
-    confirmed: statusMetrics(caseList, 'confirmed'),
-    unclear: statusMetrics(caseList, 'unclear'),
-    missing: statusMetrics(caseList, 'missing'),
+    confirmed: statusMetrics(caseList, 'confirmed', usePlaybooks),
+    unclear: statusMetrics(caseList, 'unclear', usePlaybooks),
+    missing: statusMetrics(caseList, 'missing', usePlaybooks),
   };
 }
+
+function heldoutFailureExamples(caseList: EvalCase[]) {
+  const failures: Array<{ id: string; missedConfirmed: string[]; falseConfirms: string[] }> = [];
+  for (const evalCase of caseList) {
+    const analysis = analyzeCase(evalCase, false);
+    const predicted = analysis.findings.filter((finding) => finding.status === 'confirmed');
+    const gold = evalCase.gold.filter((finding) => finding.status === 'confirmed');
+    const unmatchedGold = new Set(gold.map((_, index) => index));
+    const falseConfirms: string[] = [];
+    for (const finding of predicted) {
+      const matchIndex = [...unmatchedGold].find((index) => {
+        const goldFinding = gold[index];
+        return goldFinding ? matchFinding(evalCase.text, finding, goldFinding) : false;
+      });
+      if (matchIndex === undefined) {
+        falseConfirms.push(`${finding.label}: “${finding.quote ?? ''}”`);
+      } else {
+        unmatchedGold.delete(matchIndex);
+      }
+    }
+    const missedConfirmed = [...unmatchedGold]
+      .map((index) => {
+        const finding = gold[index];
+        return finding ? `${finding.decision ?? 'confirmed detail'}: “${finding.quote ?? ''}”` : '';
+      })
+      .filter(Boolean);
+    if (missedConfirmed.length > 0 || falseConfirms.length > 0) {
+      failures.push({ id: evalCase.id, missedConfirmed, falseConfirms });
+    }
+  }
+  return failures.slice(0, 3);
+}
+
 function replyMetrics(caseList: ReplyCase[]) {
   let predicted = 0;
   let expected = 0;
   let matched = 0;
+  const failures: Array<{ id: string; misses: string[]; unmatchedProposals: string[] }> = [];
   for (const replyCase of caseList) {
     const base = analyzeRules(replyCase.request ?? 'We need a modern website for a bakery with 6 pages. The deadline is ASAP. Budget is flexible.');
     const detected = detectPlaybook(base.text, base.projectType);
@@ -150,6 +186,7 @@ function replyMetrics(caseList: ReplyCase[]) {
     predicted += proposals.length;
     expected += replyCase.gold.length;
     const unmatched = new Set(replyCase.gold.map((_, index) => index));
+    const unmatchedProposals: string[] = [];
     for (const proposal of proposals) {
       const goldIndex = [...unmatched].find((index) => {
         const gold = replyCase.gold[index];
@@ -164,7 +201,18 @@ function replyMetrics(caseList: ReplyCase[]) {
       if (goldIndex !== undefined) {
         matched += 1;
         unmatched.delete(goldIndex);
+      } else {
+        unmatchedProposals.push(`${proposal.kind}: ${proposal.replyFinding.quote ?? proposal.replyFinding.label}`);
       }
+    }
+    const misses = [...unmatched]
+      .map((index) => {
+        const gold = replyCase.gold[index];
+        return gold ? `${gold.status}: ${gold.quote}` : '';
+      })
+      .filter(Boolean);
+    if (misses.length > 0 || unmatchedProposals.length > 0) {
+      failures.push({ id: replyCase.id, misses, unmatchedProposals });
     }
   }
   return {
@@ -176,7 +224,7 @@ function replyMetrics(caseList: ReplyCase[]) {
     precision: round(predicted === 0 ? 1 : matched / predicted),
     recall: round(expected === 0 ? 1 : matched / expected),
     wrongResolutionRate: round(predicted === 0 ? 0 : (predicted - matched) / predicted),
-    failureExamples: [],
+    failureExamples: failures.slice(0, 3),
   };
 }
 
@@ -210,7 +258,7 @@ const summary = {
   heldoutFixedCases: [],
   heldoutPlaybook,
   replyResolution: reply,
-  failureExamples: [],
+  failureExamples: heldoutFailureExamples(heldout),
 };
 fs.writeFileSync(summaryPath, `${JSON.stringify(summary, null, 2)}\n`);
 

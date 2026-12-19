@@ -67,12 +67,24 @@ function matchFinding(caseText: string, predicted: Finding, gold: GoldFinding): 
   ) >= 0.5;
 }
 
-function statusMetrics(caseList: EvalCase[], status: Status): StatusMetrics {
+function analyzeEvalCase(evalCase: EvalCase, usePlaybooks: boolean) {
+  const analysis = analyzeRules(evalCase.text);
+  if (!usePlaybooks) return analysis;
+  const detected = detectPlaybook(analysis.text, analysis.projectType);
+  return recomputeWithPlaybook(analysis, {
+    id: detected.id,
+    origin: 'auto',
+    triggers: detected.triggers,
+    confidence: detected.confidence,
+  });
+}
+
+function statusMetrics(caseList: EvalCase[], status: Status, usePlaybooks = false): StatusMetrics {
   let predictedCount = 0;
   let goldCount = 0;
   let matched = 0;
   for (const evalCase of caseList) {
-    const analysis = analyzeRules(evalCase.text);
+    const analysis = analyzeEvalCase(evalCase, usePlaybooks);
     const predicted = analysis.findings.filter((finding) => finding.status === status);
     const gold = evalCase.gold.filter((finding) => finding.status === status);
     predictedCount += predicted.length;
@@ -95,11 +107,11 @@ function statusMetrics(caseList: EvalCase[], status: Status): StatusMetrics {
   return { precision, recall, f1, predicted: predictedCount, gold: goldCount, matched };
 }
 
-function quoteValidity(caseList: EvalCase[]): number {
+function quoteValidity(caseList: EvalCase[], usePlaybooks = false): number {
   let quoted = 0;
   let valid = 0;
   for (const evalCase of caseList) {
-    const analysis = analyzeRules(evalCase.text);
+    const analysis = analyzeEvalCase(evalCase, usePlaybooks);
     for (const finding of analysis.findings) {
       if (finding.status === 'missing' || !finding.quote) continue;
       quoted += 1;
@@ -110,10 +122,10 @@ function quoteValidity(caseList: EvalCase[]): number {
   return quoted === 0 ? 1 : valid / quoted;
 }
 
-function unsupportedBriefLines(caseList: EvalCase[]): number {
+function unsupportedBriefLines(caseList: EvalCase[], usePlaybooks = false): number {
   let unsupported = 0;
   for (const evalCase of caseList) {
-    const analysis = analyzeRules(evalCase.text);
+    const analysis = analyzeEvalCase(evalCase, usePlaybooks);
     const brief = generateBrief(analysis);
     for (const section of brief.sections) {
       for (const item of section.items) {
@@ -124,11 +136,11 @@ function unsupportedBriefLines(caseList: EvalCase[]): number {
   return unsupported;
 }
 
-export function falseConfirmRate(caseList: EvalCase[]): number {
+export function falseConfirmRate(caseList: EvalCase[], usePlaybooks = false): number {
   let predicted = 0;
   let falseConfirmed = 0;
   for (const evalCase of caseList) {
-    const analysis = analyzeRules(evalCase.text);
+    const analysis = analyzeEvalCase(evalCase, usePlaybooks);
     const confirmed = analysis.findings.filter((finding) => finding.status === 'confirmed');
     predicted += confirmed.length;
     const goldConfirmed = evalCase.gold.filter((finding) => finding.status === 'confirmed');
@@ -141,25 +153,7 @@ export function falseConfirmRate(caseList: EvalCase[]): number {
 }
 
 export function falseConfirmRateWithPlaybooks(caseList: EvalCase[]): number {
-  let predicted = 0;
-  let falseConfirmed = 0;
-  for (const evalCase of caseList) {
-    const base = analyzeRules(evalCase.text);
-    const detected = detectPlaybook(base.text, base.projectType);
-    const analysis = recomputeWithPlaybook(base, {
-      id: detected.id,
-      origin: 'auto',
-      triggers: detected.triggers,
-      confidence: detected.confidence,
-    });
-    const confirmed = analysis.findings.filter((finding) => finding.status === 'confirmed');
-    predicted += confirmed.length;
-    const goldConfirmed = evalCase.gold.filter((finding) => finding.status === 'confirmed');
-    for (const finding of confirmed) {
-      if (!goldConfirmed.some((goldFinding) => matchFinding(evalCase.text, finding, goldFinding))) falseConfirmed += 1;
-    }
-  }
-  return predicted === 0 ? 0 : falseConfirmed / predicted;
+  return falseConfirmRate(caseList, true);
 }
 
 function notARequestAccuracy(caseList: EvalCase[]): number {
@@ -240,16 +234,16 @@ export function replyResolutionMetrics(caseList: ReplyCase[]) {
   };
 }
 
-export function evaluate(caseList: EvalCase[]) {
+export function evaluate(caseList: EvalCase[], usePlaybooks = false) {
   return {
     caseCount: caseList.length,
-    quoteValidity: round(quoteValidity(caseList)),
-    falseConfirmRate: round(falseConfirmRate(caseList)),
-    unsupportedBriefLines: unsupportedBriefLines(caseList),
+    quoteValidity: round(quoteValidity(caseList, usePlaybooks)),
+    falseConfirmRate: round(falseConfirmRate(caseList, usePlaybooks)),
+    unsupportedBriefLines: unsupportedBriefLines(caseList, usePlaybooks),
     notARequestAccuracy: round(notARequestAccuracy(caseList)),
-    confirmed: statusMetrics(caseList, 'confirmed'),
-    unclear: statusMetrics(caseList, 'unclear'),
-    missing: statusMetrics(caseList, 'missing'),
+    confirmed: statusMetrics(caseList, 'confirmed', usePlaybooks),
+    unclear: statusMetrics(caseList, 'unclear', usePlaybooks),
+    missing: statusMetrics(caseList, 'missing', usePlaybooks),
   };
 }
 
@@ -267,10 +261,12 @@ describe('Round 3 evaluation corpus', () => {
     expect(heldout.every((item) => item.provenance === 'synthetic-team')).toBe(true);
 
     const heldoutMetrics = evaluate(heldout);
+    const heldoutWithPlaybooks = evaluate(heldout, true);
     expect(heldoutMetrics.quoteValidity).toBe(1);
     expect(heldoutMetrics.unsupportedBriefLines).toBe(0);
     expect(heldoutMetrics.falseConfirmRate).toBeLessThanOrEqual(0.12);
     expect(heldoutMetrics.missing.gold).toBeGreaterThan(0);
+    expect(heldoutWithPlaybooks.missing.predicted).not.toBe(heldoutMetrics.missing.predicted);
     expect(replyResolutionMetrics(replyCases).available).toBe(true);
     expect(replyResolutionMetrics(replyCases).caseCount).toBeGreaterThanOrEqual(20);
   }, 30_000);

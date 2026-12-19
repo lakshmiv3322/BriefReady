@@ -48,6 +48,22 @@ describe('project-type playbooks', () => {
     );
   });
 
+  it('keeps a playbook decision open when its only mention is uncertain', () => {
+    for (const mention of ['not sure about login', 'maybe login']) {
+      const analysis = analyzeRules(`Build a mobile app. ${mention}.`);
+      const recomputed = recomputeWithPlaybook(analysis, selection('mobile_app'));
+      expect(recomputed.findings.some((finding) =>
+        finding.status === 'missing' && finding.decision === 'accounts_login',
+      )).toBe(true);
+    }
+
+    const explicitNoLogin = analyzeRules('Build a mobile app. No login is needed.');
+    const recomputedNoLogin = recomputeWithPlaybook(explicitNoLogin, selection('mobile_app'));
+    expect(recomputedNoLogin.findings.some((finding) =>
+      finding.status === 'missing' && finding.decision === 'accounts_login',
+    )).toBe(false);
+  });
+
   it('manual override round-trips without changing confirmed findings', () => {
     const original = analyzeRules('Build a website for our bakery.');
     const detected = detectPlaybook(original.text, original.projectType);

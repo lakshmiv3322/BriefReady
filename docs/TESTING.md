@@ -21,15 +21,15 @@ Latest verification:
 | -------------------------------------------- | ------------------------------------------------------------------ |
 | ESLint                                       | Pass                                                               |
 | TypeScript app and NodeNext server checks    | Pass                                                               |
-| Vitest                                       | 36 files, 241 tests passed                                         |
+| Vitest                                       | 36 files, 243 tests passed                                         |
 | Production build                             | Pass                                                               |
-| Production output secret scan                | Pass; 11 files scanned                                             |
+| Production output secret scan                | Pass; 17 files scanned                                             |
 | Playwright Chromium                          | 12 smoke/axe tests passed                                         |
-| JavaScript bundle                            | 148.88 kB gzip; 518.78 kB uncompressed                             |
+| JavaScript bundle                            | 149.48 kB gzip; 520.30 kB uncompressed                             |
 | Built app under the configured CSP           | Pass; review flow, local font loading, and browser console checked |
 | Vite preview `/api/analyze` with AI disabled | HTTP 200, `DISABLED` JSON response                                 |
 | Current public `/api/analyze`                | Synthetic POST returned HTTP 200 with provider `gemini`; this does not prove the latest workspace changes are deployed |
-| Maximum-length request + reply               | 8,000 characters each analyzed in 7.4 ms in the latest local run; under the 500 ms target |
+| Maximum-length request + reply               | 8,000 characters each analyzed in 11.7 ms in the latest local run; under the 500 ms target |
 
 The ErrorBoundary test intentionally renders a throwing component and suppresses the expected React error log in its own test. React/jsdom may still print diagnostic output for that simulated failure during the overall test run; it is not a failed assertion or ordinary application console output.
 

@@ -26,7 +26,7 @@ A predicted quoted finding matches a gold finding when status is equal and spans
 
 ## Limitations
 
-The corpus is synthetic-team data, not real client text or a guarantee of real-world accuracy. The published percentages describe this corpus only. No real-world, Hinglish, industry-wide, or client-specific accuracy claim is implied.
+The corpus is synthetic-team data, not real client text or a guarantee of real-world accuracy.
 
 ## Privacy
 

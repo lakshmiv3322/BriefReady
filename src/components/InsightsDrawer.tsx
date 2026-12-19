@@ -30,7 +30,7 @@ export function InsightsDrawer({
           <section aria-labelledby="insights-expectation-heading">
             <h2 id="insights-expectation-heading" className="border-l-4 border-brand-indigo pl-3 font-display text-xl font-semibold text-brand-ink">Expectation Gap</h2>
             <p className="mb-3 mt-2 text-sm text-brand-muted">Possible readings of unclear wording, not claims about intent.</p>
-            <ExpectationGap analysis={analysis} onJumpToFinding={onJumpToFinding} />
+            <ExpectationGap analysis={analysis} onJumpToFinding={onJumpToFinding} compact />
           </section>
           <section aria-labelledby="insights-scope-heading">
             <h2 id="insights-scope-heading" className="border-l-4 border-brand-indigo pl-3 font-display text-xl font-semibold text-brand-ink">Scope Risks</h2>

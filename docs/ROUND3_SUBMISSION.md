@@ -4,7 +4,7 @@
 
 [https://brief-ready-flax-two.vercel.app/](https://brief-ready-flax-two.vercel.app/)
 
-The site URL returned its app shell. A synthetic POST to `/api/analyze` returned HTTP 200 with provider `gemini` during verification. This checks the currently hosted endpoint only; redeploy the latest workspace changes and repeat the check before claiming the latest code is live.
+The site URL and API have been checked previously, but those checks alone do not prove the latest workspace commit is deployed. After pushing and deploying the final commit, verify the Production URL, app routes, and `/api/analyze` again before claiming the latest code is live.
 
 ## Final source-code repository
 
@@ -59,14 +59,14 @@ BriefReady is a React, Vite and strict TypeScript app with Tailwind and one Verc
 
 ## Testing details
 
-- Full unit/component suite: 241 tests across 36 files.
+- Full unit/component suite: 243 tests across 36 files.
 - Playwright Chromium: 12 smoke and axe journeys, including dirty-state browser Back and Forward behavior.
 - Evaluation: 50 development and 24 held-out synthetic requests, plus 16 paired synthetic replies.
 - Held-out: quote validity 100.0%; false-confirm rate 0.0%; confirmed recall 55.6%; unclear F1 66.7%; missing F1 3.8%; unsupported brief lines 0; not-a-request accuracy 100%.
 - Reply evaluation: precision 67.9%; recall 46.3%; wrong-resolution rate 32.1%.
 - These synthetic-team metrics are distinct from real-world accuracy and must not be presented as a 100% guarantee.
-- Maximum-length request and reply (8,000 characters each): 7.4 ms in the latest local benchmark, below the 500 ms target; timing varies by environment.
-- The held-out missing precision is 0.0% and must not be presented as perfect accuracy.
+- Maximum-length request and reply (8,000 characters each): 11.7 ms in the latest local benchmark, below the 500 ms target; timing varies by environment.
+- Held-out missing precision is 2.0% and F1 is 3.8%; both are weak and should be reported with the corpus size and synthetic-data caveat.
 - Browser viewports: 320, 360, 768, 1024, 1280 and 1920 px.
 
 ## Roadmap
@@ -81,7 +81,6 @@ See docs/ROADMAP.md.
 - The hosted endpoint currently responds, but the latest workspace changes still need to be deployed and verified against the live UI.
 - AI provider availability depends on deployment credentials and provider configuration.
 - The no-storage and English-focused heuristics remain documented limitations.
-- Zod 3.25.76 has a documented high advisory; it was left unchanged until a controlled Zod 4 migration can be verified.
 
 ## Product PDF outline
 

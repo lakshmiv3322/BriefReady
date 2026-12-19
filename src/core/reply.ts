@@ -332,6 +332,25 @@ export function applyProposals(
   return recomputeWithPlaybook(nextAnalysis, analysis.playbook);
 }
 
+export function undoAppliedReply(analysis: Analysis, docId: string): Analysis {
+  const replyFindingIds = new Set(
+    analysis.findings
+      .filter((finding) => finding.docId === docId)
+      .map((finding) => finding.id),
+  );
+  const findings = analysis.findings
+    .filter((finding) => finding.docId !== docId)
+    .map((finding) => {
+      if (!finding.resolvedBy || !replyFindingIds.has(finding.resolvedBy)) return finding;
+      const restored = { ...finding };
+      delete restored.resolvedBy;
+      restored.state = finding.state === 'dismissed' ? 'dismissed' : 'active';
+      return restored;
+    });
+  const docs = analysis.docs.filter((doc) => doc.id !== docId);
+  return recomputeWithPlaybook({ ...analysis, findings, docs }, analysis.playbook);
+}
+
 export function questionStatuses(
   analysis: Analysis,
 ): Map<string, 'open' | 'answered' | 'partly-answered'> {

@@ -40,9 +40,10 @@ That response means the optional server-side model provider is disabled; the web
 
 ## Verification for the current workspace
 
-- Current commit: `9eb9c2a298a038f19a943b15f08c4803aa863f78`
+- Current checkout HEAD before these uncommitted changes: `9eb9c2a298a038f19a943b15f08c4803aa863f78`. Record the new commit SHA after committing this work.
+- Verification results below were run against the current working tree, including these local changes.
 - `npm run verify:docs`: passed; 7 required documents scanned.
-- `npm run check`: passed; 36 files and 241 unit tests passed, production build passed, bundle gzip 148.88 kB, and 17 build-output files passed the secret scan.
+- `npm run check`: passed; 36 files and 243 unit tests passed, production build passed, bundle gzip 149.48 kB, and 17 build-output files passed the secret scan.
 - `npm run test:e2e`: passed; 12 Chromium smoke/axe tests.
 - `npm audit --omit=dev`: passed; 0 vulnerabilities.
 

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { performance } from 'node:perf_hooks';
 import { analyzeRules } from '../../src/core/analyze.js';
-import { analyzeReply, applyProposals, createManualProposal, openQuestions, questionStatuses } from '../../src/core/reply.js';
+import { analyzeReply, applyProposals, createManualProposal, openQuestions, questionStatuses, undoAppliedReply } from '../../src/core/reply.js';
 import { parseCount, parseDateValue, parseMoney, parsePlatforms } from '../../src/core/values.js';
 import { diffBriefs } from '../../src/core/briefDiff.js';
 import { generateBrief } from '../../src/core/brief.js';
+import { recomputeWithPlaybook } from '../../src/core/playbooks/index.js';
+import type { PlaybookId } from '../../src/core/types.js';
 
 const bakeryRequest =
   'Hi! We need a modern website for our bakery with online ordering. Keep it simple and clean. We need it ASAP, before festival season. Budget is flexible.';
@@ -119,6 +121,52 @@ describe('R3-5 reply engine', () => {
     const after = generateBrief(applied);
     const diff = diffBriefs(before, after);
     expect(diff.lines.some((line) => line.kind === 'changed' || line.kind === 'added')).toBe(true);
+  });
+
+  it('undoes only reply changes while preserving later edits, dismissals and playbook choices', () => {
+    const analysis = analyzeRules(bakeryRequest);
+    const reply = analyzeReply(analysis, 'The deadline is 20 November 2027.', 1);
+    const deadlineProposal = reply.proposals.find((proposal) => proposal.decision === 'deadline');
+    const unrelatedFinding = analysis.findings.find((finding) =>
+      finding.state === 'active' && finding.decision !== 'deadline',
+    );
+    if (!deadlineProposal || !deadlineProposal.targetFindingId || !unrelatedFinding) {
+      throw new Error('Expected a reply resolution and an unrelated active finding');
+    }
+    const applied = applyProposals(analysis, reply.doc, [{ ...deadlineProposal, accepted: true }]);
+    const restored = undoAppliedReply(applied, reply.doc.id);
+    expect(restored.findings.find((finding) => finding.id === deadlineProposal.targetFindingId)?.state).toBe('active');
+
+    const editedAfterReply = {
+      ...applied,
+      findings: applied.findings.map((finding) => {
+        if (finding.id === deadlineProposal.targetFindingId) {
+          return { ...finding, label: 'Deadline decision edited later', state: 'dismissed' as const };
+        }
+        return finding.id === unrelatedFinding.id
+          ? { ...finding, label: 'Edited after reply', state: 'dismissed' as const }
+          : finding;
+      }),
+    };
+    const playbookChangedAfterReply = recomputeWithPlaybook(editedAfterReply, {
+      id: 'ecommerce' as PlaybookId,
+      origin: 'manual',
+      triggers: [],
+      confidence: 'high',
+    });
+
+    const undone = undoAppliedReply(playbookChangedAfterReply, reply.doc.id);
+    expect(undone.docs.some((doc) => doc.id === reply.doc.id)).toBe(false);
+    expect(undone.findings.some((finding) => finding.docId === reply.doc.id)).toBe(false);
+    expect(undone.findings.find((finding) => finding.id === deadlineProposal.targetFindingId)).toMatchObject({
+      label: 'Deadline decision edited later',
+      state: 'dismissed',
+    });
+    expect(undone.findings.find((finding) => finding.id === unrelatedFinding.id)).toMatchObject({
+      label: 'Edited after reply',
+      state: 'dismissed',
+    });
+    expect(undone.playbook).toMatchObject({ id: 'ecommerce', origin: 'manual' });
   });
 
   it('does not change state for unaccepted proposals and exposes open questions', () => {

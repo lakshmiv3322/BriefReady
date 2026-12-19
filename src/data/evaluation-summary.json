@@ -124,12 +124,12 @@
       "matched": 5
     },
     "missing": {
-      "precision": 0.02,
-      "recall": 0.364,
-      "f1": 0.038,
-      "predicted": 199,
+      "precision": 0.031,
+      "recall": 0.818,
+      "f1": 0.06,
+      "predicted": 289,
       "gold": 11,
-      "matched": 4
+      "matched": 9
     }
   },
   "replyResolution": {
@@ -141,7 +141,57 @@
     "precision": 0.679,
     "recall": 0.463,
     "wrongResolutionRate": 0.321,
-    "failureExamples": []
+    "failureExamples": [
+      {
+        "id": "reply-003",
+        "misses": [
+          "new: blog"
+        ],
+        "unmatchedProposals": [
+          "resolves: blog"
+        ]
+      },
+      {
+        "id": "reply-009",
+        "misses": [
+          "new: photo gallery"
+        ],
+        "unmatchedProposals": [
+          "resolves: photo gallery"
+        ]
+      },
+      {
+        "id": "reply-011",
+        "misses": [
+          "resolved: free shipping within Delhi"
+        ],
+        "unmatchedProposals": [
+          "new: Checkout"
+        ]
+      }
+    ]
   },
-  "failureExamples": []
+  "failureExamples": [
+    {
+      "id": "heldout-001",
+      "missedConfirmed": [
+        "scope_pages: “About, Work and Contact”"
+      ],
+      "falseConfirms": []
+    },
+    {
+      "id": "heldout-003",
+      "missedConfirmed": [
+        "other: “Shipping within Delhi only”"
+      ],
+      "falseConfirms": []
+    },
+    {
+      "id": "heldout-004",
+      "missedConfirmed": [
+        "core_features: “offline mode”"
+      ],
+      "falseConfirms": []
+    }
+  ]
 }

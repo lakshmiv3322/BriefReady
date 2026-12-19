@@ -8,6 +8,7 @@ import type {
   ProjectType,
 } from '../types.js';
 import { buildQuestions } from '../questions.js';
+import { splitSentences } from '../text.js';
 import website from './website.js';
 import ecommerce from './ecommerce.js';
 import mobileApp from './mobile_app.js';
@@ -106,6 +107,33 @@ export function detectPlaybook(text: string, projectType: ProjectType | null): P
   };
 }
 
+function hasCertainSignal(text: string, detector: RegExp): boolean {
+  const flags = detector.flags.includes('g') ? detector.flags : `${detector.flags}g`;
+  const matcher = new RegExp(detector.source, flags);
+  const sentences = splitSentences(text);
+  let match = matcher.exec(text);
+  while (match) {
+    const matchIndex = match.index;
+    const matchLength = match[0].length;
+    const sentence = sentences.find((span) =>
+      span.start <= matchIndex && span.end >= matchIndex + matchLength,
+    );
+    if (sentence) {
+      const sentenceText = text.slice(sentence.start, sentence.end);
+      const relativeStart = matchIndex - sentence.start;
+      const precedingClauses = sentenceText.slice(0, relativeStart).split(/[,;]|\bbut\b|\bhowever\b/iu);
+      const followingClauses = sentenceText.slice(relativeStart + matchLength).split(/[,;]|\bbut\b|\bhowever\b/iu);
+      const context = `${precedingClauses[precedingClauses.length - 1] ?? ''}${match[0]}${followingClauses[0] ?? ''}`;
+      const uncertain = /\b(?:maybe|perhaps|possibly|might|could|not\s+sure|unsure|uncertain|not\s+certain|don't\s+know|do\s+not\s+know)\b/iu
+        .test(context) || sentenceText.trimEnd().endsWith('?');
+      if (!uncertain) return true;
+    }
+    if (match[0].length === 0) matcher.lastIndex += 1;
+    match = matcher.exec(text);
+  }
+  return false;
+}
+
 export function recomputeWithPlaybook(analysis: Analysis, selection: PlaybookSelection): Analysis {
   const baseFindings = analysis.findings.filter((finding) =>
     !finding.id.startsWith('rule-playbook-'),
@@ -121,7 +149,7 @@ export function recomputeWithPlaybook(analysis: Analysis, selection: PlaybookSel
 
   for (const decision of definition.decisions) {
     if (existingDecisions.has(decision.id)) continue;
-    const hasSignal = decision.detector.test(analysis.text);
+    const hasSignal = hasCertainSignal(analysis.text, decision.detector);
     if (hasSignal) continue;
     const finding: Finding = {
       id: `rule-playbook-${selection.id}-${decision.id}`,
