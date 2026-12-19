@@ -122,6 +122,30 @@ describe('ResultsScreen', () => {
     expect(screen.getAllByRole('combobox').length).toBeGreaterThan(0);
   });
 
+  it('opens the client reply step and uses the sample without applying it', () => {
+    const first = REQUEST_SAMPLES[0];
+    if (!first) throw new Error('Missing sample');
+    render(<ResultsScreen analysis={analyzeRules(first.text)} onBack={vi.fn()} onStartOver={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Client reply' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use sample reply' }));
+    expect(screen.getByRole('textbox', { name: 'Client reply' })).not.toHaveValue('');
+    fireEvent.click(screen.getByRole('button', { name: 'Review reply' }));
+    expect(screen.getByText(/proposals accepted/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Apply accepted changes' })).toBeDisabled();
+  });
+
+  it('opens the evidence toggle and measured accuracy panel', () => {
+    const first = REQUEST_SAMPLES[0];
+    if (!first) throw new Error('Missing sample');
+    render(<ResultsScreen analysis={analyzeRules(first.text)} onBack={vi.fn()} onStartOver={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Evidence mode' }));
+    expect(screen.getByRole('button', { name: 'Evidence mode' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'How accurate is this?' }));
+    expect(screen.getByRole('heading', { name: 'How accurate is this?' })).toBeVisible();
+  });
+
   it('shows friendly not-a-request state', () => {
     const analysis = analyzeRules('hello, are you free tomorrow?');
     render(<ResultsScreen analysis={analysis} onBack={vi.fn()} onStartOver={vi.fn()} />);

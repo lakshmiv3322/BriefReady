@@ -13,7 +13,10 @@ export function briefToMarkdown(
       if (!item.text.trim()) continue;
       lines.push(`- ${item.text}`);
       if (opts.includeQuotes && item.evidence[0]) {
-        lines.push(`  - Source: "${item.evidence[0].quote}"`);
+        const source = item.evidence[0].docId === 'request'
+          ? 'Request'
+          : item.evidence[0].docId.replace('reply-', 'Reply ');
+        lines.push(`  - Source: ${source}: "${item.evidence[0].quote}"`);
       }
     }
     lines.push('');
@@ -32,7 +35,10 @@ export function briefToPlainText(
       if (!item.text.trim()) continue;
       lines.push(`- ${item.text}`);
       if (opts.includeQuotes && item.evidence[0]) {
-        lines.push(`  Source: "${item.evidence[0].quote}"`);
+        const source = item.evidence[0].docId === 'request'
+          ? 'Request'
+          : item.evidence[0].docId.replace('reply-', 'Reply ');
+        lines.push(`  Source: ${source}: "${item.evidence[0].quote}"`);
       }
     }
     lines.push('');

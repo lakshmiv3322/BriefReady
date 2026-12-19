@@ -17,22 +17,22 @@ describe('serialisers', () => {
 
 ## Summary
 - Website for our bakery
-  - Source: "website for our bakery"
+  - Source: Request: "website for our bakery"
 
 ## Deliverables
 - Website
-  - Source: "website for our bakery"
+  - Source: Request: "website for our bakery"
 
 ## Features
 - Online ordering
-  - Source: "online ordering"
+  - Source: Request: "online ordering"
 
 ## Pages or screens
 - To be confirmed
 
 ## Content and assets
 - I'll send the logo and photos
-  - Source: "I'll send the logo and photos"
+  - Source: Request: "I'll send the logo and photos"
 
 ## Timeline
 - To be confirmed
@@ -45,7 +45,7 @@ describe('serialisers', () => {
 
 ## Responsibilities
 - I'll send the logo and photos
-  - Source: "I'll send the logo and photos"
+  - Source: Request: "I'll send the logo and photos"
 
 ## Definition of done
 - To be confirmed

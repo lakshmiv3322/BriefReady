@@ -39,4 +39,21 @@ describe('BriefPanel', () => {
     expect(screen.getByRole('button', { name: 'Copy brief' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copy checklist' })).toBeInTheDocument();
   });
+
+  it('shows source chips only when evidence mode is enabled', () => {
+    const first = REQUEST_SAMPLES[0];
+    if (!first) throw new Error('Missing sample');
+    const analysis = analyzeRules(first.text);
+    render(
+      <BriefPanel
+        generatedBrief={generateBrief(analysis)}
+        generatedChecklist={generateChecklist(analysis)}
+        onDirtyChange={vi.fn()}
+        onAnnounce={vi.fn()}
+        evidenceMode
+        onEvidenceJump={vi.fn()}
+      />,
+    );
+    expect(screen.getAllByRole('button', { name: /Request:/ }).length).toBeGreaterThan(0);
+  });
 });

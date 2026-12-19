@@ -7,6 +7,9 @@ import { AlignmentPack } from './AlignmentPack.js';
 import { ExpectationGap } from './ExpectationGap.js';
 import { KickoffReadiness } from './KickoffReadiness.js';
 import { ScopeRisks } from './ScopeRisks.js';
+import { ClientReply } from './ClientReply.js';
+import { auditBrief } from '../core/evidence.js';
+import evaluationSummary from '../data/evaluation-summary.json';
 import { copy } from '../core/copy.js';
 import type { Analysis, Finding, Status } from '../core/types.js';
 import { getExpectationGaps } from '../core/expectationGap.js';
@@ -86,10 +89,11 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
   const [filter, setFilter] = useState<Status | 'all'>('all');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedGapId, setSelectedGapId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'Review' | 'Brief' | 'Questions' | 'Alignment Pack' | 'Expectation Gap' | 'Kickoff Readiness' | 'Scope Risks'>('Review');
+  const [activeTab, setActiveTab] = useState<'Review' | 'Brief' | 'Questions' | 'Client reply' | 'Alignment Pack' | 'Expectation Gap' | 'Kickoff Readiness' | 'Scope Risks'>('Review');
   const [dirty, setDirty] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<'back' | 'start-over' | null>(null);
   const [pendingPlaybookId, setPendingPlaybookId] = useState<PlaybookId | null>(null);
+  const [evidenceMode, setEvidenceMode] = useState(false);
   const [originalOpen, setOriginalOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' &&
@@ -99,11 +103,15 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
   const [announcement, setAnnouncement] = useState('');
   const dialogRef = useRef<HTMLDialogElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const tabs = ['Review', 'Brief', 'Questions', copy.alignmentPack.tab, copy.expectationGap.tab, copy.kickoffReadiness.tab, 'Scope Risks'] as const;
+  const tabs = ['Review', 'Brief', 'Questions', 'Client reply', copy.alignmentPack.tab, copy.expectationGap.tab, copy.kickoffReadiness.tab, 'Scope Risks'] as const;
   const segments = useMemo(() => makeSegments(analysis.text, analysis.findings), [analysis]);
   const expectationGaps = useMemo(() => getExpectationGaps(analysis.findings), [analysis.findings]);
   const generatedBrief = useMemo(() => generateBrief(analysis), [analysis]);
   const generatedChecklist = useMemo(() => generateChecklist(analysis), [analysis]);
+  const evidenceAudit = useMemo(
+    () => auditBrief(analysis, generatedBrief, generatedChecklist),
+    [analysis, generatedBrief, generatedChecklist],
+  );
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -311,6 +319,21 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
         {filter !== 'all' && (
           <button type="button" onClick={() => setFilter('all')} className="min-h-11 rounded-pill border border-brand-line px-4 py-2 text-sm font-bold">Show all</button>
         )}
+        <button
+          type="button"
+          aria-pressed={evidenceMode}
+          onClick={() => setEvidenceMode((current) => !current)}
+          className={`min-h-11 rounded-pill px-4 py-2 text-sm font-bold ${evidenceMode ? 'bg-brand-indigo text-white' : 'border border-brand-line bg-white text-brand-indigo'}`}
+        >
+          Evidence mode
+        </button>
+        <button type="button" onClick={() => {
+          const dialog = document.getElementById('accuracy-dialog') as HTMLDialogElement | null;
+          if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+          else dialog?.setAttribute('open', '');
+        }} className="min-h-11 rounded-pill border border-brand-line bg-white px-4 py-2 text-sm font-bold text-brand-indigo">
+          How accurate is this?
+        </button>
         <details className="relative ml-auto rounded-pill bg-brand-indigo-soft px-3 py-2 text-sm font-bold text-brand-indigo">
           <summary className="cursor-pointer">
             {analysis.mode === 'rules+ai' ? 'Rule-based + AI-checked' : 'Rule-based review'}
@@ -320,6 +343,12 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
           </p>
         </details>
       </div>
+
+      {evidenceMode && (
+        <p className="mb-6 rounded-card border border-brand-line bg-brand-indigo-soft px-4 py-3 text-sm text-brand-ink">
+          Evidence audit: {evidenceAudit.backed} lines backed by a quote · {evidenceAudit.addedByUser} added by you · {evidenceAudit.tbc} to be confirmed · {evidenceAudit.unbacked} without evidence
+        </p>
+      )}
 
       <div role="tablist" aria-label="Review sections" className="mb-4 flex flex-wrap rounded-card border border-brand-line bg-white p-1">
         {tabs.map((tab, index) => (
@@ -354,6 +383,20 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
           </button>
         ))}
       </div>
+
+      <section
+        id="panel-client-reply"
+        role="tabpanel"
+        aria-labelledby="tab-client-reply"
+        hidden={activeTab !== 'Client reply'}
+      >
+        <ClientReply
+          analysis={analysis}
+          onAnalysisChange={(next) => setAnalysis(next)}
+          onApplied={(next) => setAnalysis(next)}
+          onAnnounce={setAnnouncement}
+        />
+      </section>
 
       <section
         id="panel-alignment-pack"
@@ -420,6 +463,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
       </section>
 
       {activeTab !== 'Alignment Pack' &&
+        activeTab !== 'Client reply' &&
         activeTab !== 'Expectation Gap' &&
         activeTab !== 'Kickoff Readiness' &&
         activeTab !== 'Scope Risks' &&
@@ -508,6 +552,14 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
               generatedChecklist={generatedChecklist}
               onDirtyChange={setDirty}
               onAnnounce={setAnnouncement}
+              evidenceMode={evidenceMode}
+              onEvidenceJump={(findingId) => {
+                setActiveTab('Review');
+                setActiveId(findingId);
+                window.setTimeout(() => {
+                  document.getElementById(`finding-${findingId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 0);
+              }}
             />
           ) : activeTab === 'Questions' ? (
             <QuestionsPanel
@@ -571,6 +623,29 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
           </div>
         </section>
       </div>}
+      <dialog
+        id="accuracy-dialog"
+        aria-labelledby="accuracy-title"
+        className="max-w-2xl rounded-card border border-brand-line bg-white p-6 text-brand-ink shadow-soft backdrop:bg-brand-ink/40"
+      >
+        <h2 id="accuracy-title" className="text-xl font-bold">How accurate is this?</h2>
+        <p className="mt-3 text-sm text-brand-muted">Measured with {evaluationSummary.heldoutFirstRun.caseCount} held-out synthetic requests. No client text is included.</p>
+        <dl className="mt-5 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-input border border-brand-line p-3"><dt className="text-xs font-bold uppercase text-brand-muted">Quote validity</dt><dd className="mt-1 text-lg font-bold">{Math.round(evaluationSummary.heldoutFirstRun.quoteValidity * 100)}%</dd></div>
+          <div className="rounded-input border border-brand-line p-3"><dt className="text-xs font-bold uppercase text-brand-muted">False-confirm rate</dt><dd className="mt-1 text-lg font-bold">{Math.round(evaluationSummary.heldoutFirstRun.falseConfirmRate * 100)}%</dd></div>
+          <div className="rounded-input border border-brand-line p-3"><dt className="text-xs font-bold uppercase text-brand-muted">Confirmed precision</dt><dd className="mt-1 text-lg font-bold">{Math.round(evaluationSummary.heldoutFirstRun.confirmed.precision * 100)}%</dd></div>
+          <div className="rounded-input border border-brand-line p-3"><dt className="text-xs font-bold uppercase text-brand-muted">Confirmed recall</dt><dd className="mt-1 text-lg font-bold">{Math.round(evaluationSummary.heldoutFirstRun.confirmed.recall * 100)}%</dd></div>
+        </dl>
+        <p className="mt-4 text-sm text-brand-muted">Unclear precision: {Math.round(evaluationSummary.heldoutFirstRun.unclear.precision * 100)}% · Recall: {Math.round(evaluationSummary.heldoutFirstRun.unclear.recall * 100)}%</p>
+        <p className="mt-2 text-sm text-brand-muted">Small, synthetic and English-focused: these numbers do not prove accuracy for every language or real client.</p>
+        <div className="mt-5 flex justify-end">
+          <button type="button" onClick={() => {
+            const dialog = document.getElementById('accuracy-dialog') as HTMLDialogElement | null;
+            if (dialog && typeof dialog.close === 'function') dialog.close();
+            else dialog?.removeAttribute('open');
+          }} className="min-h-11 rounded-input border border-brand-line px-4 py-2 font-bold">Close</button>
+        </div>
+      </dialog>
       <dialog
         ref={dialogRef}
         aria-labelledby="discard-title"
