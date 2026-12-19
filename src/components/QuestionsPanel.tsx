@@ -3,8 +3,11 @@ import type { Finding, Question } from '../core/types.js';
 import { questionsToText } from '../core/serialize.js';
 import { copyText } from '../lib/clipboard.js';
 import { copy as uiCopy } from '../core/copy.js';
+import { openQuestions } from '../core/reply.js';
+import type { Analysis } from '../core/types.js';
 
 interface Props {
+  analysis?: Analysis;
   questions: Question[];
   findings: Finding[];
   onJumpToFinding: (findingId: string) => void;
@@ -24,7 +27,7 @@ const priorities = [
   ['nice-to-know', 'Nice to know'],
 ] as const;
 
-export function QuestionsPanel({ questions, findings, onJumpToFinding, onAnnounce }: Props) {
+export function QuestionsPanel({ analysis, questions, findings, onJumpToFinding, onAnnounce }: Props) {
   const [items, setItems] = useState<EditableQuestion[]>(() =>
     questions.map((question) => ({
       question,
@@ -39,6 +42,7 @@ export function QuestionsPanel({ questions, findings, onJumpToFinding, onAnnounc
 
   const visible = expanded ? items : items.slice(0, 7);
   const selectedCount = items.filter((item) => item.include).length;
+  const openOnly = analysis ? openQuestions(analysis) : questions;
 
   const grouped = useMemo(
     () =>
@@ -161,6 +165,9 @@ export function QuestionsPanel({ questions, findings, onJumpToFinding, onAnnounc
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm font-semibold text-brand-muted">{selectedCount} of {items.length} selected</p>
+        {analysis && (
+          <p className="text-sm text-brand-muted">{openOnly.length} still open</p>
+        )}
         <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
           <input type="checkbox" checked={includeGreeting} onChange={(event) => setIncludeGreeting(event.target.checked)} />
           Add a friendly intro line

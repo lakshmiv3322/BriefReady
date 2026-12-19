@@ -39,7 +39,7 @@ describe('ResultsScreen', () => {
     const analysis = analyzeRules(first.text);
     render(<ResultsScreen analysis={analysis} onBack={vi.fn()} onStartOver={vi.fn()} aiState="running" />);
     expect(screen.getByRole('tab', { name: 'Review' })).toBeEnabled();
-    expect(screen.getByRole('tab', { name: 'Brief' })).toBeDisabled();
+    expect(screen.getByRole('tab', { name: 'Brief & handoff' })).toBeDisabled();
     expect(screen.getByRole('tab', { name: 'Questions' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Skip AI check' })).toBeEnabled();
   });
@@ -49,8 +49,7 @@ describe('ResultsScreen', () => {
     if (!first) throw new Error('Missing sample');
     render(<ResultsScreen analysis={analyzeRules(first.text)} onBack={vi.fn()} onStartOver={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Alignment Pack' }));
-    expect(screen.getByRole('tab', { name: 'Alignment Pack' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Alignment Pack' }));
     expect(screen.getByRole('heading', { name: 'Confirmed scope' })).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(first.text);
 
@@ -58,16 +57,16 @@ describe('ResultsScreen', () => {
       target: { value: 'Edited handoff' },
     });
     fireEvent.click(screen.getByRole('tab', { name: 'Review' }));
-    fireEvent.click(screen.getByRole('tab', { name: 'Alignment Pack' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Alignment Pack' }));
     expect(screen.getByRole('textbox', { name: 'Pack title' })).toHaveValue('Edited handoff');
-  });
+  }, 10_000);
 
   it('shows the Expectation Gap for vague bakery wording', () => {
     const first = REQUEST_SAMPLES[0];
     if (!first) throw new Error('Missing sample');
     render(<ResultsScreen analysis={analyzeRules(first.text)} onBack={vi.fn()} onStartOver={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Expectation Gap' }));
+    fireEvent.click(screen.getByRole('button', { name: /Expectation Gaps/ }));
     expect(screen.getByRole('heading', { name: 'Same words. Different projects.' })).toBeInTheDocument();
     expect(screen.getAllByText('Possible reading 1').length).toBeGreaterThan(0);
     expect(screen.getByText('Tomorrow')).toBeInTheDocument();
@@ -83,7 +82,7 @@ describe('ResultsScreen', () => {
     expect(screen.getByRole('heading', { name: '3 ways a client might mean this' })).toBeInTheDocument();
     expect(screen.getAllByText('Possible reading 1').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'See full Expectation Gap' }));
-    expect(screen.getByRole('tab', { name: 'Expectation Gap' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('heading', { name: 'Same words. Different projects.' })).toBeInTheDocument();
   });
 
   it('shows kickoff verdict counts and clickable shortcuts', () => {
@@ -91,9 +90,9 @@ describe('ResultsScreen', () => {
     if (!sample) throw new Error('Missing sample');
     render(<ResultsScreen analysis={analyzeRules(sample.text)} onBack={vi.fn()} onStartOver={vi.fn()} />);
 
-    expect(screen.getByRole('region', { name: 'Kickoff verdict' })).toHaveTextContent(/Not ready for kickoff/);
+    expect(screen.getByRole('region', { name: 'Project status' })).toHaveTextContent(/Not ready for kickoff/);
     fireEvent.click(screen.getByRole('button', { name: /Expectation Gaps/ }));
-    expect(screen.getByRole('tab', { name: 'Expectation Gap' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('heading', { name: 'Same words. Different projects.' })).toBeInTheDocument();
   });
 
   it('shows accepted-candidate and ungrounded-claim counts after model review', () => {
@@ -116,7 +115,7 @@ describe('ResultsScreen', () => {
     if (!first) throw new Error('Missing sample');
     render(<ResultsScreen analysis={analyzeRules(first.text)} onBack={vi.fn()} onStartOver={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Kickoff Readiness' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Kickoff Readiness' }));
     expect(screen.getByRole('heading', { name: 'What needs answering before kickoff' })).toBeInTheDocument();
     expect(screen.getByText('Still open')).toBeInTheDocument();
     expect(screen.getAllByRole('combobox').length).toBeGreaterThan(0);

@@ -34,7 +34,10 @@ function labelForDecision(decision: DecisionId | null, fallback: string): string
 
 function createItems(analysis: Analysis): TrackerItem[] {
   const candidates = analysis.questions.filter((question) =>
-    question.priority === 'ask-first' || question.priority === 'important',
+    (question.priority === 'ask-first' || question.priority === 'important') &&
+    question.findingIds.every((id) =>
+      analysis.findings.some((finding) => finding.id === id && finding.state === 'active'),
+    ),
   );
 
   return candidates.slice(0, 10).map((question) => {

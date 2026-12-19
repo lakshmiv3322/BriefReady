@@ -20,7 +20,7 @@ describe('App AI review flow', () => {
     await user.type(screen.getByLabelText('Client request'), 'Build a modern website');
     await user.click(screen.getByRole('button', { name: 'Review request' }));
 
-    expect(await screen.findAllByText('AI check: 0 finding candidates accepted after checks · 0 ungrounded claims blocked.')).toHaveLength(2);
+    expect(await screen.findAllByText(/AI check: 0 finding candidates accepted after checks · 0 ungrounded claims blocked/)).toHaveLength(2);
     expect(screen.getByText('Rule-based + AI-checked')).toBeInTheDocument();
   });
 
@@ -34,7 +34,7 @@ describe('App AI review flow', () => {
     await user.type(screen.getByLabelText('Client request'), 'Build a modern website');
     await user.click(screen.getByRole('button', { name: 'Review request' }));
 
-    expect(await screen.findAllByText(copy.aiOff)).toHaveLength(2);
+    expect(await screen.findAllByText(copy.aiOff)).toHaveLength(1);
     expect(screen.getByText('Rule-based review')).toBeInTheDocument();
   });
 
@@ -48,7 +48,7 @@ describe('App AI review flow', () => {
     await user.type(screen.getByLabelText('Client request'), 'Build a modern website');
     await user.click(screen.getByRole('button', { name: 'Review request' }));
 
-    expect(await screen.findAllByText(copy.aiFailure.AI_MODEL)).toHaveLength(2);
+    expect(await screen.findAllByText(copy.aiFailure.AI_MODEL)).toHaveLength(1);
     expect(screen.getByText('Rule-based review')).toBeInTheDocument();
   });
 
@@ -62,7 +62,7 @@ describe('App AI review flow', () => {
     await user.type(screen.getByLabelText('Client request'), 'Build a modern website');
     await user.click(screen.getByRole('button', { name: 'Review request' }));
 
-    expect(await screen.findAllByText(copy.aiFailure.AI_SCHEMA)).toHaveLength(2);
+    expect(await screen.findAllByText(copy.aiFailure.AI_SCHEMA)).toHaveLength(1);
     expect(screen.getByText('Rule-based review')).toBeInTheDocument();
   });
 
@@ -79,7 +79,7 @@ describe('App AI review flow', () => {
     await user.click(screen.getByRole('button', { name: 'Review request' }));
     await user.click(await screen.findByRole('button', { name: 'Skip AI check' }));
 
-    expect(await screen.findAllByText('AI check skipped. Showing the rule-based review.')).toHaveLength(2);
+    expect(await screen.findAllByText('AI check skipped. Showing the rule-based review.')).toHaveLength(1);
     await waitFor(() => {
       expect(screen.queryByText("The AI check couldn't finish, so this is the rule-based review.")).not.toBeInTheDocument();
     });

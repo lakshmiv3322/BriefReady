@@ -14,6 +14,7 @@ import { copy } from '../core/copy.js';
 import type { Analysis, Finding, Status } from '../core/types.js';
 import { getExpectationGaps } from '../core/expectationGap.js';
 import { PLAYBOOK_OPTIONS, detectPlaybook, recomputeWithPlaybook } from '../core/playbooks/index.js';
+import { groupFindings } from '../core/groupFindings.js';
 import type { PlaybookId } from '../core/types.js';
 
 interface Props {
@@ -37,7 +38,7 @@ function makeSegments(text: string, findings: Finding[]): Segment[] {
   const quotes = findings.filter(
     (finding): finding is Finding & { start: number; end: number } =>
       finding.start !== null && finding.end !== null,
-  );
+  ).filter((finding) => finding.state === 'active');
   const boundaries = new Set<number>([0, text.length]);
   for (const finding of quotes) {
     boundaries.add(finding.start);
@@ -78,6 +79,43 @@ const statusIcon: Record<Status, typeof CheckCircle2> = {
   missing: XCircle,
 };
 
+function FindingCard({
+  finding,
+  status,
+  activeId,
+  scrollToCard,
+  setSelectedGapId,
+}: {
+  finding: Finding;
+  status: Status;
+  activeId: string | null;
+  scrollToCard: (findingId: string) => void;
+  setSelectedGapId: (findingId: string | null) => void;
+}) {
+  const Icon = statusIcon[status];
+  return (
+    <button
+      type="button"
+      id={`finding-${finding.id}`}
+      onClick={() => {
+        scrollToCard(finding.id);
+        setSelectedGapId(finding.status === 'unclear' ? finding.id : null);
+      }}
+      className={`block w-full text-left rounded-card border p-4 ${activeId === finding.id ? 'border-brand-indigo ring-2 ring-brand-indigo-soft' : 'border-brand-line'} ${status === 'unclear' ? 'bg-unclear-bg' : 'bg-missing-bg'}`}
+    >
+      <div className="flex items-center gap-2">
+        <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+        <span className={`text-sm font-bold ${status === 'unclear' ? 'text-unclear-fg' : 'text-missing-fg'}`}>{statusLabel[status]}</span>
+        <h3 className="font-bold">{finding.label}</h3>
+      </div>
+      <blockquote className="mt-3 border-l-2 border-brand-indigo-soft pl-3 text-sm">{finding.quote ?? copy.missingQuote}</blockquote>
+      <p className="mt-2 text-sm text-brand-muted">{finding.reason}</p>
+      <p className="mt-1 text-xs text-brand-muted">{copy.statusHelp[status]}</p>
+      {finding.question && <p className="mt-2 text-sm font-semibold">{finding.question}</p>}
+    </button>
+  );
+}
+
 export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiState = 'idle', aiNotice, onSkipAi }: Props) {
   const initialDetection = detectPlaybook(baseAnalysis.text, baseAnalysis.projectType);
   const [manualPlaybookId, setManualPlaybookId] = useState<PlaybookId>(initialDetection.id);
@@ -89,7 +127,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
   const [filter, setFilter] = useState<Status | 'all'>('all');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedGapId, setSelectedGapId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'Review' | 'Brief' | 'Questions' | 'Client reply' | 'Alignment Pack' | 'Expectation Gap' | 'Kickoff Readiness' | 'Scope Risks'>('Review');
+  const [activeTab, setActiveTab] = useState<'Review' | 'Questions' | 'Client reply' | 'Brief & handoff' | 'Alignment Pack' | 'Expectation Gap' | 'Kickoff Readiness' | 'Scope Risks'>('Review');
   const [dirty, setDirty] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<'back' | 'start-over' | null>(null);
   const [pendingPlaybookId, setPendingPlaybookId] = useState<PlaybookId | null>(null);
@@ -103,7 +141,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
   const [announcement, setAnnouncement] = useState('');
   const dialogRef = useRef<HTMLDialogElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const tabs = ['Review', 'Brief', 'Questions', 'Client reply', copy.alignmentPack.tab, copy.expectationGap.tab, copy.kickoffReadiness.tab, 'Scope Risks'] as const;
+  const tabs = ['Review', 'Questions', 'Client reply', 'Brief & handoff'] as const;
   const segments = useMemo(() => makeSegments(analysis.text, analysis.findings), [analysis]);
   const expectationGaps = useMemo(() => getExpectationGaps(analysis.findings), [analysis.findings]);
   const generatedBrief = useMemo(() => generateBrief(analysis), [analysis]);
@@ -217,16 +255,22 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
       id="main-content"
       className={`mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8 ${activeTab === 'Alignment Pack' ? 'alignment-pack-print-mode' : ''}`}
     >
-      <div className="mb-6 rounded-card border border-brand-line bg-unclear-bg px-4 py-3 text-sm text-brand-ink">
-        {copy.draftBanner}
-      </div>
-      <section aria-label="Kickoff verdict" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-card border border-brand-line bg-white px-4 py-3 shadow-soft">
-        <p className="text-sm font-bold text-brand-ink">
+      <section aria-label="Project status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-card border border-brand-line bg-unclear-bg px-4 py-3 text-sm text-brand-ink">
+        <p className="font-bold">
+          Draft ·
+          {' '}
           {counts.unclear + counts.missing + analysis.scopeRisks.length > 0
             ? `Not ready for kickoff — ${counts.unclear} vague ${counts.unclear === 1 ? 'term' : 'terms'}, ${counts.missing} missing ${counts.missing === 1 ? 'decision' : 'decisions'}, ${analysis.scopeRisks.length} scope ${analysis.scopeRisks.length === 1 ? 'risk' : 'risks'}`
             : 'No open decisions or scope-risk phrases were detected.'}
+          {aiState === 'running' && ' · AI check running'}
+          {aiNotice && aiState === 'done' && ` · ${aiNotice}`}
         </p>
         <div className="flex flex-wrap gap-2">
+          {aiState === 'running' && (
+            <button type="button" onClick={onSkipAi} className="min-h-11 rounded-pill border border-brand-line bg-white px-3 py-2 text-sm font-bold">
+              Skip AI check
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setActiveTab('Expectation Gap')}
@@ -240,6 +284,20 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
             className="min-h-11 rounded-pill border border-brand-line bg-unclear-bg px-3 py-2 text-sm font-bold text-unclear-fg"
           >
             Scope Risks {analysis.scopeRisks.length}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('Kickoff Readiness')}
+            className="min-h-11 rounded-pill border border-brand-line bg-unclear-bg px-3 py-2 text-sm font-bold text-unclear-fg"
+          >
+            Kickoff Readiness
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('Alignment Pack')}
+            className="min-h-11 rounded-pill border border-brand-line bg-unclear-bg px-3 py-2 text-sm font-bold text-unclear-fg"
+          >
+            Alignment Pack
           </button>
         </div>
       </section>
@@ -284,15 +342,6 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
           )}
         </details>
       </section>
-      {aiState === 'running' && (
-        <div className="mb-6 flex items-center justify-between gap-3 rounded-card border border-brand-line bg-brand-indigo-soft px-4 py-3 text-sm">
-          <span>AI check running…</span>
-          <button type="button" onClick={onSkipAi} className="min-h-11 rounded-input border border-brand-line bg-white px-3 py-2 font-bold">Skip AI check</button>
-        </div>
-      )}
-      {aiNotice && aiState === 'done' && (
-        <p className="mb-6 text-sm text-brand-muted">{aiNotice}</p>
-      )}
       <div aria-live="polite" className="sr-only">{announcement}</div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold">Request review</h1>
@@ -350,6 +399,19 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
         </p>
       )}
 
+      <aside aria-label="What next" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-card border border-brand-indigo bg-brand-indigo-soft px-4 py-3">
+        <p className="text-sm font-bold text-brand-ink">
+          What next? Review the open decisions, ask the priority questions, then paste the client&apos;s reply.
+        </p>
+        <button
+          type="button"
+          onClick={() => setActiveTab(activeTab === 'Review' ? 'Questions' : 'Client reply')}
+          className="min-h-11 rounded-input bg-brand-indigo px-4 py-2 text-sm font-bold text-white"
+        >
+          Continue
+        </button>
+      </aside>
+
       <div role="tablist" aria-label="Review sections" className="mb-4 flex flex-wrap rounded-card border border-brand-line bg-white p-1">
         {tabs.map((tab, index) => (
           <button
@@ -401,7 +463,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
       <section
         id="panel-alignment-pack"
         role="tabpanel"
-        aria-labelledby="tab-alignment-pack"
+        aria-label="Alignment Pack"
         hidden={activeTab !== 'Alignment Pack'}
         className="alignment-pack-print-container"
       >
@@ -546,7 +608,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
             role="tabpanel"
             aria-labelledby={`tab-${activeTab.toLowerCase().replaceAll(' ', '-')}`}
           >
-          {activeTab === 'Brief' ? (
+          {activeTab === 'Brief & handoff' ? (
             <BriefPanel
               generatedBrief={generatedBrief}
               generatedChecklist={generatedChecklist}
@@ -563,6 +625,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
             />
           ) : activeTab === 'Questions' ? (
             <QuestionsPanel
+              analysis={analysis}
               questions={analysis.questions}
               findings={analysis.findings}
               onAnnounce={setAnnouncement}
@@ -584,7 +647,36 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
                 <div key={status} className="mb-6">
                   <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-brand-muted">{statusLabel[status]}</h2>
                   <div className="space-y-3">
-                    {findings.map((finding) => (
+                    {status === 'confirmed' ? (
+                      findings.length > 6 ? (
+                        <details className="rounded-card border border-brand-line bg-white p-4">
+                          <summary className="cursor-pointer min-h-11 text-sm font-bold text-brand-indigo">
+                            Show all {findings.length} confirmed
+                          </summary>
+                          {groupFindings(findings).map((group) => (
+                            <section key={group.key} className="mt-4">
+                              <h3 className="text-sm font-bold text-brand-ink">{group.title} · {group.findings.length}</h3>
+                              <p className="mt-1 text-xs text-brand-muted">Confirmed details in this category.</p>
+                              <div className="mt-2 space-y-3">
+                                {group.findings.map((finding) => (
+                                  <FindingCard key={finding.id} finding={finding} status={status} activeId={activeId} setSelectedGapId={setSelectedGapId} scrollToCard={scrollToCard} />
+                                ))}
+                              </div>
+                            </section>
+                          ))}
+                        </details>
+                      ) : groupFindings(findings).map((group) => (
+                        <section key={group.key} className="rounded-card border border-brand-line bg-white p-4">
+                          <h3 className="text-sm font-bold text-brand-ink">{group.title} · {group.findings.length}</h3>
+                          <p className="mt-1 text-xs text-brand-muted">Confirmed details in this category.</p>
+                          <div className="mt-2 space-y-3">
+                            {group.findings.map((finding) => (
+                              <FindingCard key={finding.id} finding={finding} status={status} activeId={activeId} setSelectedGapId={setSelectedGapId} scrollToCard={scrollToCard} />
+                            ))}
+                          </div>
+                        </section>
+                      ))
+                    ) : findings.map((finding) => (
                       <button
                         type="button"
                         id={`finding-${finding.id}`}
@@ -597,14 +689,14 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
                               : null,
                           );
                         }}
-                        className={`block w-full text-left rounded-card border p-4 ${activeId === finding.id ? 'border-brand-indigo ring-2 ring-brand-indigo-soft' : 'border-brand-line'} ${status === 'confirmed' ? 'bg-confirmed-bg' : status === 'unclear' ? 'bg-unclear-bg' : 'bg-missing-bg'}`}
+                        className={`block w-full text-left rounded-card border p-4 ${activeId === finding.id ? 'border-brand-indigo ring-2 ring-brand-indigo-soft' : 'border-brand-line'} ${status === 'unclear' ? 'bg-unclear-bg' : 'bg-missing-bg'}`}
                       >
                         <div className="flex items-center gap-2">
                           {(() => {
                             const Icon = statusIcon[status];
                             return <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />;
                           })()}
-                          <span className={`text-sm font-bold ${status === 'confirmed' ? 'text-confirmed-fg' : status === 'unclear' ? 'text-unclear-fg' : 'text-missing-fg'}`}>{statusLabel[status]}</span>
+                          <span className={`text-sm font-bold ${status === 'unclear' ? 'text-unclear-fg' : 'text-missing-fg'}`}>{statusLabel[status]}</span>
                           <h3 className="font-bold">{finding.label}</h3>
                         </div>
                         <blockquote className="mt-3 border-l-2 border-brand-indigo-soft pl-3 text-sm">

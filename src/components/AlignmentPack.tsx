@@ -63,7 +63,7 @@ function createEditablePack(analysis: Analysis): EditablePack {
 
   const decisions = new Map<string, OpenDecision>();
   for (const finding of analysis.findings) {
-    if (finding.status === 'confirmed') continue;
+    if (finding.status === 'confirmed' || finding.state !== 'active') continue;
     const key = finding.decision ?? finding.id;
     const current = decisions.get(key);
     if (current?.status === 'unclear') continue;

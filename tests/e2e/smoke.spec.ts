@@ -29,8 +29,8 @@ test('scope risks, guesses counter, and message composer remain usable', async (
   await page.getByRole('button', { name: 'Review request' }).click();
 
   await expect(page.getByText(/guesses avoided silently/)).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Kickoff verdict' })).toContainText('scope risks');
-  await page.getByRole('tab', { name: 'Scope Risks' }).click();
+  await expect(page.getByRole('region', { name: 'Project status' })).toContainText('scope risk');
+  await page.getByRole('button', { name: /Scope Risks/ }).click();
   await expect(page.getByText('Worth a conversation').first()).toBeVisible();
   await expect(page.locator('#panel-scope-risks blockquote').filter({ hasText: /Unlimited revisions/i }).first()).toBeVisible();
 
@@ -68,7 +68,7 @@ test('smoke review, brief, questions, and copy', async ({ page, context }) => {
   await expect(page.getByRole('button', { name: /Unclear \d+/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Missing \d+/ })).toBeVisible();
 
-  await page.getByRole('tab', { name: 'Brief' }).click();
+  await page.getByRole('tab', { name: 'Brief & handoff' }).click();
   await page.getByLabel('Pages or screens item 1').fill('Home and Contact');
   await page.getByRole('button', { name: 'Copy brief' }).click();
   await expect(page.getByText('Copied to clipboard.', { exact: true }).last()).toBeVisible();
@@ -78,7 +78,7 @@ test('smoke review, brief, questions, and copy', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Copy selected questions' }).click();
   await expect(page.getByText('Copied to clipboard.', { exact: true }).last()).toBeVisible();
 
-  await page.getByRole('tab', { name: 'Alignment Pack' }).click();
+  await page.getByRole('button', { name: 'Alignment Pack' }).click();
   await expect(page.getByRole('heading', { name: 'Confirmed scope' })).toBeVisible();
   await expect(page.getByTestId('original-text')).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Pack title' }).fill('Bakery alignment handoff');
@@ -93,12 +93,12 @@ test('smoke review, brief, questions, and copy', async ({ page, context }) => {
   await expect(page.getByRole('heading', { name: 'Request review' })).not.toBeVisible();
   await page.emulateMedia({ media: 'screen' });
 
-  await page.getByRole('tab', { name: 'Expectation Gap' }).click();
+  await page.getByRole('button', { name: /Expectation Gaps/ }).click();
   await expect(page.getByRole('heading', { name: 'Same words. Different projects.' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Tomorrow' })).toBeVisible();
   await expect(page.getByText('Minimal and spacious').first()).toBeVisible();
 
-  await page.getByRole('tab', { name: 'Kickoff Readiness' }).click();
+  await page.getByRole('button', { name: 'Kickoff Readiness' }).click();
   await expect(page.getByRole('heading', { name: 'What needs answering before kickoff' })).toBeVisible();
   await expect(page.getByText('Still open')).toBeVisible();
   await page.getByRole('combobox', { name: /Status for/ }).first().selectOption('waiting');
@@ -128,5 +128,7 @@ test('narrow viewport and tabs remain usable', async ({ page }) => {
 
   await page.getByRole('tab', { name: 'Review' }).focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('tab', { name: 'Brief' })).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', { name: 'Brief & handoff' })).toHaveAttribute('aria-selected', 'true');
 });
