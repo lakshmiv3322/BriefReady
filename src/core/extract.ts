@@ -32,7 +32,6 @@ const featurePatterns: Array<{ pattern: RegExp; label: string; decision: Decisio
   { pattern: /\b(?:search)\b/iu, label: 'Search', decision: 'core_features' },
   { pattern: /\b(?:admin\s+panel|CMS|dashboard\s+for\s+admins)\b/iu, label: 'Admin panel', decision: 'core_features' },
   { pattern: /\b(?:blog)\b/iu, label: 'Blog', decision: 'core_features' },
-  { pattern: /\bgallery\b/iu, label: 'Gallery', decision: 'core_features' },
   { pattern: /\b(?:multilingual|multiple\s+languages)\b/iu, label: 'Multilingual', decision: 'core_features' },
   { pattern: /\b(?:analytics)\b/iu, label: 'Analytics', decision: 'core_features' },
   { pattern: /\b(?:live\s+chat|chatbot)\b/iu, label: 'Live chat', decision: 'core_features' },
@@ -347,6 +346,16 @@ export function extractConfirmed(text: string): { projectType: ProjectType | nul
     const found = createFinding(text, start, start + quote.length, `Budget: ${quote}`,
       'budget', 'budget', 'The request states an explicit amount.', `rule-confirmed-budget-${start}`);
     if (found) findings.push(found);
+  }
+  else {
+    const bareBudgetMatch = /\b(?:budget|cost|fee|price)\b[^.!?\n]{0,40}\b(\d[\d,]*(?:\.\d+)?\s*(?:k|lakh|lakhs|crore))\b/iu.exec(text);
+    if (bareBudgetMatch?.index !== undefined) {
+      const quote = bareBudgetMatch[1] ?? '';
+      const start = bareBudgetMatch.index + bareBudgetMatch[0].indexOf(quote);
+      const found = createFinding(text, start, start + quote.length, `Budget: ${quote}`,
+        'budget', 'budget', 'The request states an explicit amount.', `rule-confirmed-budget-${start}`);
+      if (found) findings.push(found);
+    }
   }
 
   const responsibilityPhrases = [

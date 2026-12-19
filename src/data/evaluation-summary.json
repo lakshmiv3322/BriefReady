@@ -9,16 +9,16 @@
   "dev": {
     "caseCount": 30,
     "quoteValidity": 1,
-    "falseConfirmRate": 0.333,
+    "falseConfirmRate": 0.349,
     "unsupportedBriefLines": 0,
     "notARequestAccuracy": 1,
     "confirmed": {
-      "precision": 0.6222222222222222,
-      "recall": 0.5283018867924528,
-      "f1": 0.5714285714285715,
-      "predicted": 45,
+      "precision": 0.627906976744186,
+      "recall": 0.5094339622641509,
+      "f1": 0.5625,
+      "predicted": 43,
       "gold": 53,
-      "matched": 28
+      "matched": 27
     },
     "unclear": {
       "precision": 0.8181818181818182,

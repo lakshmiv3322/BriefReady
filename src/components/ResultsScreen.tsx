@@ -10,6 +10,8 @@ import { ScopeRisks } from './ScopeRisks.js';
 import { copy } from '../core/copy.js';
 import type { Analysis, Finding, Status } from '../core/types.js';
 import { getExpectationGaps } from '../core/expectationGap.js';
+import { PLAYBOOK_OPTIONS, detectPlaybook, recomputeWithPlaybook } from '../core/playbooks/index.js';
+import type { PlaybookId } from '../core/types.js';
 
 interface Props {
   analysis: Analysis;
@@ -73,13 +75,21 @@ const statusIcon: Record<Status, typeof CheckCircle2> = {
   missing: XCircle,
 };
 
-export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle', aiNotice, onSkipAi }: Props) {
+export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiState = 'idle', aiNotice, onSkipAi }: Props) {
+  const initialDetection = detectPlaybook(baseAnalysis.text, baseAnalysis.projectType);
+  const [manualPlaybookId, setManualPlaybookId] = useState<PlaybookId>(initialDetection.id);
+  const [playbookOrigin, setPlaybookOrigin] = useState<'auto' | 'manual'>('auto');
+  const [analysis, setAnalysis] = useState(() => recomputeWithPlaybook(
+    baseAnalysis,
+    { id: initialDetection.id, origin: 'auto', triggers: initialDetection.triggers, confidence: initialDetection.confidence },
+  ));
   const [filter, setFilter] = useState<Status | 'all'>('all');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedGapId, setSelectedGapId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'Review' | 'Brief' | 'Questions' | 'Alignment Pack' | 'Expectation Gap' | 'Kickoff Readiness' | 'Scope Risks'>('Review');
   const [dirty, setDirty] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<'back' | 'start-over' | null>(null);
+  const [pendingPlaybookId, setPendingPlaybookId] = useState<PlaybookId | null>(null);
   const [originalOpen, setOriginalOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' &&
@@ -103,6 +113,22 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
   useEffect(() => {
     if (aiNotice) setAnnouncement(aiNotice);
   }, [aiNotice]);
+
+  useEffect(() => {
+    if (playbookOrigin === 'manual') {
+      setAnalysis(recomputeWithPlaybook(
+        baseAnalysis,
+        { id: manualPlaybookId, origin: 'manual', triggers: [], confidence: 'high' },
+      ));
+    } else {
+      const detected = detectPlaybook(baseAnalysis.text, baseAnalysis.projectType);
+      setAnalysis(recomputeWithPlaybook(
+        baseAnalysis,
+        { id: detected.id, origin: 'auto', triggers: detected.triggers, confidence: detected.confidence },
+      ));
+      setManualPlaybookId(detected.id);
+    }
+  }, [baseAnalysis, manualPlaybookId, playbookOrigin]);
 
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return;
@@ -150,11 +176,32 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
     }
   };
   const confirmNavigation = () => {
+    if (pendingPlaybookId) {
+      const next = pendingPlaybookId;
+      setPendingPlaybookId(null);
+      dialogRef.current?.close();
+      setManualPlaybookId(next);
+      setPlaybookOrigin('manual');
+      setDirty(false);
+      setAnnouncement(`Project type changed to ${PLAYBOOK_OPTIONS.find((option) => option.id === next)?.label ?? 'General'}.`);
+      return;
+    }
     const target = pendingNavigation;
     setPendingNavigation(null);
     dialogRef.current?.close();
     if (target === 'back') onBack();
     if (target === 'start-over') onStartOver();
+  };
+  const changePlaybook = (next: PlaybookId) => {
+    if (next === manualPlaybookId) return;
+    if (dirty) {
+      setPendingPlaybookId(next);
+      dialogRef.current?.showModal();
+      return;
+    }
+    setManualPlaybookId(next);
+    setPlaybookOrigin('manual');
+    setAnnouncement(`Project type changed to ${PLAYBOOK_OPTIONS.find((option) => option.id === next)?.label ?? 'General'}.`);
   };
 
   return (
@@ -187,6 +234,47 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
             Scope Risks {analysis.scopeRisks.length}
           </button>
         </div>
+      </section>
+      <section aria-label="Project type playbook" className="mb-6 rounded-card border border-brand-line bg-white px-4 py-3 shadow-soft">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <label htmlFor="project-type" className="text-sm font-bold text-brand-ink">Project type</label>
+            <p className="mt-1 text-xs text-brand-muted">
+              {analysis.playbook.origin === 'manual' ? 'Chosen by you' : 'Auto-detected'} · {analysis.playbook.confidence} confidence
+            </p>
+          </div>
+          <select
+            id="project-type"
+            value={analysis.playbook.id}
+            onChange={(event) => changePlaybook(event.target.value as PlaybookId)}
+            className="min-h-11 rounded-input border border-brand-line bg-white px-3 py-2 font-bold text-brand-ink"
+          >
+            {PLAYBOOK_OPTIONS.map((option) => (
+              <option key={option.id} value={option.id}>{option.label}</option>
+            ))}
+          </select>
+        </div>
+        <details className="mt-3 rounded-input bg-brand-indigo-soft px-3 py-2">
+          <summary className="cursor-pointer min-h-11 py-2 text-sm font-bold text-brand-indigo">Why this playbook?</summary>
+          {analysis.playbook.triggers.length > 0 ? (
+            <div className="space-y-2 pb-2">
+              {analysis.playbook.triggers.map((trigger) => (
+                <button
+                  type="button"
+                  key={trigger.findingId}
+                  onClick={() => scrollToCard(trigger.findingId)}
+                  className="block min-h-11 rounded-input border border-brand-line bg-white px-3 py-2 text-left text-sm"
+                >
+                  “{trigger.quote}”
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="pb-2 text-sm text-brand-muted">
+              We couldn&apos;t tell the project type confidently. Pick one so the questions fit.
+            </p>
+          )}
+        </details>
       </section>
       {aiState === 'running' && (
         <div className="mb-6 flex items-center justify-between gap-3 rounded-card border border-brand-line bg-brand-indigo-soft px-4 py-3 text-sm">
@@ -490,7 +578,7 @@ export function ResultsScreen({ analysis, onBack, onStartOver, aiState = 'idle',
       >
         <h2 id="discard-title" className="text-lg font-bold">You have edits that will be lost. Continue?</h2>
         <div className="mt-5 flex justify-end gap-3">
-          <button type="button" onClick={() => { setPendingNavigation(null); dialogRef.current?.close(); }} className="min-h-11 rounded-input border border-brand-line px-4 py-2 font-bold">Cancel</button>
+          <button type="button" onClick={() => { setPendingNavigation(null); setPendingPlaybookId(null); dialogRef.current?.close(); }} className="min-h-11 rounded-input border border-brand-line px-4 py-2 font-bold">Cancel</button>
           <button type="button" onClick={confirmNavigation} className="min-h-11 rounded-input bg-missing-fg px-4 py-2 font-bold text-white">Continue</button>
         </div>
       </dialog>

@@ -62,6 +62,47 @@ export type DecisionId =
   | 'audience'
   | 'approver'
   | 'post_launch'
+  | 'page_sitemap'
+  | 'cms_editing'
+  | 'lead_handling'
+  | 'seo_basics'
+  | 'content_migration'
+  | 'analytics'
+  | 'catalogue'
+  | 'payment_gateway'
+  | 'shipping'
+  | 'tax_invoicing'
+  | 'returns_policy'
+  | 'order_notifications'
+  | 'inventory_management'
+  | 'platforms'
+  | 'accounts_login'
+  | 'backend_api'
+  | 'push_notifications'
+  | 'store_accounts'
+  | 'offline_needs'
+  | 'concept_count'
+  | 'file_formats'
+  | 'usage_rights'
+  | 'brand_guidelines'
+  | 'naming_tagline'
+  | 'inspiration'
+  | 'video_duration'
+  | 'video_format'
+  | 'script_voiceover'
+  | 'music_license'
+  | 'footage'
+  | 'subtitles'
+  | 'word_count'
+  | 'research_sources'
+  | 'seo_keywords'
+  | 'publishing_format'
+  | 'ownership_credit'
+  | 'data_sources'
+  | 'refresh_frequency'
+  | 'users_roles'
+  | 'export_sharing'
+  | 'filters'
   | 'other';
 
 export type ProjectType =
@@ -133,4 +174,35 @@ export interface ModelFinding {
   quote: string | null;
   reason: string;
   question: string | null;
+}
+
+export type ProposalKind = 'resolves' | 'still-vague' | 'conflict' | 'new' | 'related';
+
+export interface Proposal {
+  id: string;
+  kind: ProposalKind;
+  decision: DecisionId | null;
+  targetFindingId: string | null;
+  replyFinding: Finding;
+  note: string;
+  accepted: boolean;
+}
+
+export interface ReplySentence {
+  text: string;
+  start: number;
+  end: number;
+}
+
+export interface BriefDiffLine {
+  id: string;
+  sectionKey: string;
+  text: string;
+  previousEvidence: Evidence[];
+  evidence: Evidence[];
+  kind: 'added' | 'changed' | 'unchanged' | 'still-tbc';
+}
+
+export interface BriefDiff {
+  lines: BriefDiffLine[];
 }

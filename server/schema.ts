@@ -14,6 +14,14 @@ const decisions = z.enum([
   'definition_of_done', 'budget', 'revisions', 'design_direction',
   'brand_assets', 'platform_tech', 'hosting_domain', 'payments',
   'audience', 'approver', 'post_launch', 'other',
+  'page_sitemap', 'cms_editing', 'lead_handling', 'seo_basics', 'content_migration',
+  'analytics', 'catalogue', 'payment_gateway', 'shipping', 'tax_invoicing', 'returns_policy',
+  'order_notifications', 'inventory_management', 'platforms', 'accounts_login', 'backend_api',
+  'push_notifications', 'store_accounts', 'offline_needs', 'concept_count', 'file_formats',
+  'usage_rights', 'brand_guidelines', 'naming_tagline', 'inspiration', 'video_duration',
+  'video_format', 'script_voiceover', 'music_license', 'footage', 'subtitles', 'word_count',
+  'research_sources', 'seo_keywords', 'publishing_format', 'ownership_credit', 'data_sources',
+  'refresh_frequency', 'users_roles', 'export_sharing', 'filters',
 ]).nullable();
 
 export const ModelFindingSchema = z.object({

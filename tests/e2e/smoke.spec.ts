@@ -114,7 +114,9 @@ test('narrow viewport and tabs remain usable', async ({ page }) => {
   await page.getByRole('button', { name: 'Review request' }).click();
   await expect(page.getByRole('heading', { name: 'Request review' })).toBeVisible();
 
-  const originalPanel = page.locator('details').nth(1);
+  const originalPanel = page.locator('details').filter({
+    has: page.locator('summary[aria-label="Original request"], summary[aria-label="Show original request"]'),
+  });
   for (const width of [320, 360, 768, 1024, 1280, 1920]) {
     await page.setViewportSize({ width, height: 800 });
     const hasHorizontalOverflow = await page.evaluate(
