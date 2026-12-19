@@ -4,6 +4,26 @@ import { analyzeRules } from '../../src/core/analyze.js';
 import { briefReducer, createBriefEditorState } from '../../src/hooks/briefReducer.js';
 
 describe('briefReducer', () => {
+  it('marks generated items as resettable after the user edits them', () => {
+    const analysis = analyzeRules('Build a 5-page portfolio website.');
+    const initial = createBriefEditorState(generateBrief(analysis), generateChecklist(analysis));
+    const section = initial.brief.sections.find((candidate) =>
+      candidate.items.some((item) => item.evidence.length > 0),
+    );
+    const item = section?.items.find((candidate) => candidate.evidence.length > 0);
+    if (!section || !item) throw new Error('Expected a source-backed item');
+    const edited = briefReducer(initial, {
+      type: 'edit-item',
+      sectionKey: section.key,
+      itemId: item.id,
+      text: 'Edited scope text',
+    });
+    const editedItem = edited.brief.sections.flatMap((candidate) => candidate.items)
+      .find((candidate) => candidate.id === item.id);
+    expect(editedItem?.userEdited).toBe(true);
+    expect(edited.originalBrief.sections.flatMap((candidate) => candidate.items)
+      .some((candidate) => candidate.id === item.id)).toBe(true);
+  });
   it('transitions a TBC item to user text', () => {
     const analysis = analyzeRules('Build a modern website quickly.');
     const initial = createBriefEditorState(generateBrief(analysis), generateChecklist(analysis));

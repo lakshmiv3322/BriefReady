@@ -104,13 +104,21 @@
   "replyResolution": {
     "available": true,
     "caseCount": 10,
-    "predicted": 18,
+    "predicted": 19,
     "expected": 18,
     "matched": 18,
-    "precision": 1,
+    "precision": 0.947,
     "recall": 1,
-    "wrongResolutionRate": 0,
-    "failureExamples": []
+    "wrongResolutionRate": 0.053,
+    "failureExamples": [
+      {
+        "id": "reply-005",
+        "misses": [],
+        "unmatchedProposals": [
+          "still-vague: everything"
+        ]
+      }
+    ]
   },
   "failureExamples": [
     {

@@ -111,7 +111,9 @@ export function BriefPanel({ generatedBrief, generatedChecklist, onDirtyChange, 
                   onChange={(event) => dispatch({ type: 'edit-item', sectionKey: section.key, itemId: item.id, text: event.target.value })}
                   className="w-full resize-y rounded-input border border-brand-line bg-white px-3 py-2"
                 />
-                {item.evidence.length > 0 && (
+                {item.userEdited && state.originalBrief.sections.some((section) =>
+                  section.items.some((original) => original.id === item.id),
+                ) && (
                   <button type="button" className="mt-2 text-sm text-brand-muted" onClick={() => dispatch({ type: 'reset-item', sectionKey: section.key, itemId: item.id })}>
                     Reset item
                   </button>

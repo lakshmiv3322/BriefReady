@@ -60,7 +60,7 @@ function EditableText({
     <>
       <textarea
         aria-label={ariaLabel}
-        className="alignment-pack-editor min-h-11 w-full resize-y rounded-input border border-brand-line bg-white px-3 py-2"
+        className="alignment-pack-editor min-h-11 w-full resize-y rounded-input border border-brand-line bg-white px-3 py-2 text-brand-ink placeholder:text-brand-muted focus:border-brand-indigo focus:outline-none focus:ring-2 focus:ring-brand-indigo-soft"
         rows={rows}
         value={value}
         onChange={(event) => onChange(event.target.value)}

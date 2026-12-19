@@ -4,12 +4,26 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AlignmentPack } from '../../src/components/AlignmentPack.js';
 import { analyzeRules } from '../../src/core/analyze.js';
 import { REQUEST_SAMPLES } from '../../src/core/samples.js';
+import { createEditablePack, mergePackEdits } from '../../src/core/alignmentPack.js';
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
 describe('AlignmentPack', () => {
+  it('clears evidence for manually edited pack lines', () => {
+    const analysis = analyzeRules('Build a 5-page portfolio website.');
+    const baseline = createEditablePack(analysis);
+    const current = structuredClone(baseline);
+    const firstLine = current.scope.flatMap((section) => section.items)[0];
+    if (!firstLine) throw new Error('Expected a scope line');
+    firstLine.text = 'An entirely new scope line';
+    const merged = mergePackEdits(current, baseline, createEditablePack(analysis));
+    const mergedLine = merged.scope.flatMap((section) => section.items)
+      .find((line) => line.id === firstLine.id);
+    expect(mergedLine?.text).toBe('An entirely new scope line');
+    expect(mergedLine?.evidence).toEqual([]);
+  });
   it('creates an editable client handoff without including the pasted request', () => {
     const sample = REQUEST_SAMPLES[0];
     if (!sample) throw new Error('Missing sample');

@@ -30,9 +30,9 @@ Confirmed, unclear and missing metrics:
 
 ## Client reply evaluation
 
-- Cases: 10; expected proposals: 18; predicted proposals: 18; matched: 18.
-- Precision: 100.0%; recall: 100.0%; wrong-resolution rate: 0.0%.
-- No reply cases had unmatched proposals or missed gold labels.
+- Cases: 10; expected proposals: 18; predicted proposals: 19; matched: 18.
+- Precision: 94.7%; recall: 100.0%; wrong-resolution rate: 5.3%.
+- `reply-005`: unmatched proposals: still-vague: everything; missed gold: none.
 
 ## Limitations
 

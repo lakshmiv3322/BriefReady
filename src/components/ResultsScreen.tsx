@@ -192,9 +192,6 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
   const updateEditedAudit = useCallback((brief: Brief, checklist: ChecklistItem[]) => {
     setEditedAudit({ brief, checklist });
   }, []);
-  useEffect(() => {
-    setEditedAudit(null);
-  }, [analysis]);
   const evidenceAudit = useMemo(
     () => auditBrief(
       analysis,
@@ -486,7 +483,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
           <summary className="cursor-pointer">
             {analysis.mode === 'rules+ai' ? 'Rule-based + AI-checked' : 'Rule-based review'}
           </summary>
-          <p className="absolute z-10 mt-2 max-w-xs rounded-card border border-brand-line bg-white p-3 font-normal text-brand-ink shadow-soft">
+          <p className="absolute right-0 z-10 mt-2 max-w-xs rounded-card border border-brand-line bg-white p-3 font-normal text-brand-ink shadow-soft">
             {copy.aiInfo}
           </p>
         </details>
@@ -504,7 +501,12 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
         </p>
         <button
           type="button"
-          onClick={() => setActiveTab(activeTab === 'Review' ? 'Questions' : 'Client reply')}
+          onClick={() => {
+            if (activeTab === 'Review') setActiveTab('Questions');
+            else if (activeTab === 'Questions') setActiveTab('Client reply');
+            else if (activeTab === 'Client reply') setActiveTab('Brief & handoff');
+            else if (activeTab === 'Brief & handoff') setActiveTab('Brief & handoff');
+          }}
           className="min-h-11 rounded-input bg-brand-indigo px-4 py-2 text-sm font-bold text-white"
         >
           Continue
@@ -554,7 +556,7 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
         <ClientReply
           analysis={analysis}
           onAnalysisChange={(next) => setAnalysis(next)}
-          onApplied={(next) => setAnalysis(next)}
+          onApplied={() => undefined}
           onAnnounce={setAnnouncement}
           onDirtyChange={setReplyDirty}
         />
@@ -627,7 +629,26 @@ export function ResultsScreen({ analysis: baseAnalysis, onBack, onStartOver, aiS
       >
         <ScopeRisks
           risks={analysis.scopeRisks}
-          onAsk={() => setActiveTab('Questions')}
+          onAsk={(question) => {
+            const matching = analysis.questions.find((candidate) => candidate.text === question);
+            if (!matching) {
+              const nextQuestion = {
+                id: `question-scope-risk-${analysis.scopeRisks.find((risk) => risk.question === question)?.id ?? question.length}`,
+                text: question,
+                priority: 'important' as const,
+                score: 8,
+                decision: null,
+                findingIds: [],
+              };
+              setAnalysis((current) => ({
+                ...current,
+                questions: [...current.questions, nextQuestion]
+                  .filter((candidate, index, all) => all.findIndex((item) => item.text === candidate.text) === index)
+                  .sort((a, b) => b.score - a.score || a.text.localeCompare(b.text)),
+              }));
+            }
+            setActiveTab('Questions');
+          }}
           onAnnounce={setAnnouncement}
         />
       </section>

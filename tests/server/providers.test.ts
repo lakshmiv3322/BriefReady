@@ -28,10 +28,10 @@ describe('model providers', () => {
 
     await expect(provider({ system, user, signal: new AbortController().signal })).resolves.toBe('{"findings":[]}');
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-test:generateContent?key=test-key',
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-test:generateContent',
       expect.objectContaining({
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': 'test-key' },
         body: expect.stringContaining('"responseMimeType":"application/json"'),
       }),
     );

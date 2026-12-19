@@ -19,11 +19,14 @@ function providerError(response: Response): ProviderRequestError {
 }
 
 export function getProvider(env: Record<string, string | undefined>): ModelCaller | null {
-  if (!env.AI_API_KEY || !env.AI_MODEL || env.AI_PROVIDER === 'none') return null;
+  const apiKey = env.AI_API_KEY;
+  const aiModel = env.AI_MODEL;
+  if (!apiKey || !aiModel || env.AI_PROVIDER === 'none') return null;
+  if (!/^[A-Za-z0-9._-]+$/.test(aiModel)) return null;
   if (env.AI_PROVIDER === 'gemini') return (async (input: ModelInput) => {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${env.AI_MODEL}:generateContent?key=${env.AI_API_KEY}`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${aiModel}:generateContent`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: input.system }] },
         contents: [{ parts: [{ text: input.user }] }],
@@ -47,9 +50,9 @@ export function getProvider(env: Record<string, string | undefined>): ModelCalle
     const base = (env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
     const response = await fetch(`${base}/chat/completions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.AI_API_KEY}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
-        model: env.AI_MODEL,
+        model: aiModel,
         temperature: 0,
         max_tokens: 1500,
         response_format: { type: 'json_object' },
@@ -66,11 +69,11 @@ export function getProvider(env: Record<string, string | undefined>): ModelCalle
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-api-key': env.AI_API_KEY ?? '',
+        'x-api-key': apiKey,
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({
-        model: env.AI_MODEL,
+        model: aiModel,
         temperature: 0,
         max_tokens: 1500,
         system: input.system,

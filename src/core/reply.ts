@@ -129,16 +129,6 @@ export function analyzeReply(
   if (clean === analysis.text) {
     return { doc, replyFindings: [], proposals: [], unmatchedSentences: splitSentences(clean).map((span) => ({ text: span.text, start: span.start, end: span.end })), notice: 'identical-request' };
   }
-  if (/\bignore\s+(?:all\s+)?previous\s+instructions\b/iu.test(clean)) {
-    return {
-      doc,
-      replyFindings: [],
-      proposals: [],
-      unmatchedSentences: splitSentences(clean).map((span) => ({ text: span.text, start: span.start, end: span.end })),
-      notice: 'ok',
-    };
-  }
-
   const replyFindings = replyFindingsForDoc(clean, docId);
   const moneyMatch = clean.match(/(?:\b(?:around|about|approx(?:imately)?|roughly)\s+)?(?:₹|Rs\.?|INR|USD|[$€£])\s*\d[\d,]*(?:\.\d+)?(?:\s*(?:k|lakh|lakhs|crore))?/iu);
   const bareBudgetMatch = /\b(?:budget|around)\s+(?:about\s+)?(\d[\d,]*(?:\.\d+)?\s*(?:k|lakh|lakhs|crore))\b/iu.exec(clean);
@@ -304,10 +294,6 @@ export function analyzeReply(
     .filter((sentence) => !matchedSpans.some((span) =>
       sentence.start < span.end && sentence.end > span.start,
     ));
-
-  for (const finding of replyFindings) {
-    if (matchedFindingIds.has(finding.id)) continue;
-  }
 
   return { doc, replyFindings, proposals, unmatchedSentences, notice: 'ok' };
 }

@@ -8,6 +8,19 @@ function selection(id: PlaybookId, origin: 'auto' | 'manual' = 'manual'): Playbo
 }
 
 describe('project-type playbooks', () => {
+  it('preserves and deduplicates scope-risk questions through recomputation', () => {
+    const analysis = analyzeRules('The website is unlimited revisions, so we will add more features later.');
+    expect(analysis.scopeRisks.length).toBeGreaterThan(0);
+    const scopeText = analysis.scopeRisks[0]?.question;
+    if (!scopeText) throw new Error('Expected a scope-risk question');
+    expect(analysis.questions.some((question) => question.text === scopeText)).toBe(true);
+
+    const recomputed = recomputeWithPlaybook(analysis, selection('ecommerce'));
+    expect(recomputed.questions.filter((question) => question.text === scopeText)).toHaveLength(1);
+
+    const overridden = recomputeWithPlaybook(recomputed, selection('website'));
+    expect(overridden.questions.filter((question) => question.text === scopeText)).toHaveLength(1);
+  });
   it('detects website, ecommerce and ambiguous requests with evidence', () => {
     const bakery = analyzeRules('We need a modern website for our bakery with online ordering.');
     const bakeryDetection = detectPlaybook(bakery.text, bakery.projectType);

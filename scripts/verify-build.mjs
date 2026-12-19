@@ -6,6 +6,7 @@ const distDirectory = resolve(process.cwd(), 'dist');
 const forbiddenReferences = [
   { label: 'AI_API_KEY', matches: (contents) => contents.includes('AI_API_KEY') },
   { label: 'sk- secret prefix', matches: (contents) => /(?:^|[^A-Za-z0-9])sk-/.test(contents) },
+  { label: 'AIza secret prefix', matches: (contents) => /(?:^|[^A-Za-z0-9])AIza[A-Za-z0-9_-]{20,}/.test(contents) },
   { label: '.env reference', matches: (contents) => contents.includes('.env') },
 ];
 

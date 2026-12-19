@@ -146,8 +146,8 @@ export function ClientReply({ analysis, onAnalysisChange, onAnnounce, onApplied,
     onApplied(latestSnapshot.analysis);
     setHistory((current) => current.slice(0, -1));
     setDiffApplied(false);
-    setNotice('Last reply undone');
-    onAnnounce('Last reply undone');
+    setNotice('Last reply undone. Later review edits may also have been restored to the pre-reply analysis.');
+    onAnnounce('Last reply undone. Later review edits may also have been restored.');
   };
 
   const copyDiff = async () => {
@@ -331,7 +331,13 @@ export function ClientReply({ analysis, onAnalysisChange, onAnnounce, onApplied,
               <div key={line.id} className="rounded-input border border-brand-line p-3">
                 <p className="text-xs font-bold uppercase text-brand-muted">{line.kind === 'still-tbc' ? 'Still to confirm' : line.kind}</p>
                 <p className="mt-1 font-semibold">{line.text}</p>
-                {line.evidence[0] && <p className="mt-1 text-sm text-brand-muted">Reply 1: “{line.evidence[0].quote}”</p>}
+                {line.evidence[0] && (
+                  <p className="mt-1 text-sm text-brand-muted">
+                    {line.evidence[0].docId === 'request'
+                      ? 'Request'
+                      : line.evidence[0].docId.replace('reply-', 'Reply ')}: “{line.evidence[0].quote}”
+                  </p>
+                )}
               </div>
             ))}
           </div>

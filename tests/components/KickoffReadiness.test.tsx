@@ -5,6 +5,30 @@ import { analyzeRules } from '../../src/core/analyze.js';
 import { REQUEST_SAMPLES } from '../../src/core/samples.js';
 
 describe('KickoffReadiness', () => {
+  it('preserves a selected status when an unrelated analysis update arrives', () => {
+    const sample = REQUEST_SAMPLES[0];
+    if (!sample) throw new Error('Missing sample');
+    const view = render(
+      <KickoffReadiness
+        analysis={analyzeRules(sample.text)}
+        onJumpToFinding={vi.fn()}
+        onAnnounce={vi.fn()}
+      />,
+    );
+    const status = screen.getAllByRole('combobox')[0];
+    if (!status) throw new Error('Missing tracker status');
+    fireEvent.change(status, { target: { value: 'waiting' } });
+    expect(status).toHaveValue('waiting');
+
+    view.rerender(
+      <KickoffReadiness
+        analysis={analyzeRules(`${sample.text}\nThe budget is 40000 rupees.`)}
+        onJumpToFinding={vi.fn()}
+        onAnnounce={vi.fn()}
+      />,
+    );
+    expect(screen.getAllByRole('combobox')[0]).toHaveValue('waiting');
+  });
   it('lists high-impact open items and updates follow-up status in memory', () => {
     const sample = REQUEST_SAMPLES[0];
     if (!sample) throw new Error('Missing sample');

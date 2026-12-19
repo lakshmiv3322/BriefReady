@@ -103,7 +103,7 @@ export function mergePackEdits(current: EditablePack, baseline: EditablePack, ge
       const currentLine = edited.find((candidate) => candidate.id === line.id);
       const baselineLine = original.find((candidate) => candidate.id === line.id);
       return currentLine && baselineLine && currentLine.text !== baselineLine.text
-        ? { ...line, text: currentLine.text }
+        ? { ...line, text: currentLine.text, evidence: [] }
         : line;
     });
   return {
@@ -128,6 +128,7 @@ export function mergePackEdits(current: EditablePack, baseline: EditablePack, ge
             ...line,
             text: currentLine.text !== baselineLine.text ? currentLine.text : line.text,
             checked: currentLine.checked !== baselineLine.checked ? currentLine.checked : line.checked,
+            evidence: currentLine.text !== baselineLine.text ? [] : line.evidence,
           }
         : line;
     }),

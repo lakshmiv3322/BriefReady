@@ -62,18 +62,28 @@ function createItems(analysis: Analysis): TrackerItem[] {
 export function KickoffReadiness({ analysis, onJumpToFinding, onAnnounce }: Props) {
   const initialItems = useMemo(() => createItems(analysis), [analysis]);
   const [items, setItems] = useState<TrackerItem[]>(initialItems);
+  const [statusesByQuestion, setStatusesByQuestion] = useState<Map<string, KickoffStatus>>(new Map());
 
   useEffect(() => {
-    setItems(createItems(analysis));
-  }, [analysis]);
+    setItems(createItems(analysis).map((item) => ({
+      ...item,
+      status: statusesByQuestion.get(item.id) ?? 'not-asked',
+    })));
+  }, [analysis, statusesByQuestion]);
 
   const updateStatus = (id: string, status: KickoffStatus) => {
+    setStatusesByQuestion((current) => {
+      const next = new Map(current);
+      next.set(id, status);
+      return next;
+    });
     setItems((current) =>
       current.map((item) => item.id === id ? { ...item, status } : item),
     );
   };
 
   const reset = () => {
+    setStatusesByQuestion(new Map());
     setItems(initialItems.map((item) => ({ ...item, status: 'not-asked' })));
     onAnnounce('Kickoff tracker reset.');
   };

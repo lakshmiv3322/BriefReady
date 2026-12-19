@@ -23,6 +23,23 @@ const setup = (initial = '') => {
 };
 
 describe('InputScreen', () => {
+  it('clears the submission lock when rule analysis throws', async () => {
+    const onError = vi.fn();
+    render(
+      <InputScreen
+        text="Build a modern website for our bakery."
+        onTextChange={vi.fn()}
+        onClear={vi.fn()}
+        onReview={vi.fn(() => {
+          throw new Error('test failure');
+        })}
+        onError={onError}
+      />,
+    );
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Review request' }));
+    expect(onError).toHaveBeenCalledWith('Something went wrong while reviewing the request.');
+    expect(screen.getByRole('button', { name: 'Review request' })).not.toBeDisabled();
+  });
   it('disables Review for empty and short text', () => {
     setup();
     expect(screen.getByRole('button', { name: 'Review request' })).toBeDisabled();

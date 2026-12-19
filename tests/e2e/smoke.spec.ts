@@ -158,6 +158,19 @@ test('browser back warns before discarding edits and forward restores a clean in
   await expect(page.getByLabel('Client request')).toBeVisible();
 });
 
+test('scope-risk suggested question opens on the Questions panel', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Client request').fill(
+    'Please build a website. Unlimited revisions are included and we will add more features later.',
+  );
+  await page.getByRole('button', { name: 'Review request' }).click();
+  await page.getByRole('button', { name: 'Scope Risks' }).click();
+  await expect(page.getByRole('heading', { name: 'Scope and payment phrases' })).toBeVisible();
+  await page.getByRole('button', { name: 'View suggested question' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Ask first' })).toBeVisible();
+  await expect(page.locator('#panel-questions').getByText(/How many revision rounds are included/i)).toBeVisible();
+});
+
 test('narrow viewport and tabs remain usable', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/');

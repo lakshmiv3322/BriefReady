@@ -11,16 +11,27 @@ function registerAnalyzeApi(server: ViteDevServer | PreviewServer, mode: string)
     (request: IncomingMessage, response: ServerResponse, next) => {
       if (request.method !== 'POST') {
         response.statusCode = 405;
-        response.end();
+        response.setHeader('Content-Type', 'application/json');
+        response.end(JSON.stringify({ ok: false, code: 'METHOD_NOT_ALLOWED' }));
         return;
       }
       let bodyText = '';
+      let oversized = false;
       request.setEncoding('utf8');
       request.on('data', (chunk: string) => {
         bodyText += chunk;
-        if (bodyText.length > 16_000) request.destroy();
+        if (bodyText.length > 16_000) {
+          oversized = true;
+          bodyText = '';
+        }
       });
       request.on('end', () => {
+        if (oversized) {
+          response.statusCode = 413;
+          response.setHeader('Content-Type', 'application/json');
+          response.end(JSON.stringify({ ok: false, code: 'REQUEST_TOO_LARGE' }));
+          return;
+        }
         let body: unknown;
         try {
           body = JSON.parse(bodyText);

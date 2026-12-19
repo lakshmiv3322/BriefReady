@@ -17,6 +17,7 @@ import writing from './writing.js';
 import dashboard from './dashboard.js';
 import general from './general.js';
 import type { PlaybookDefinition, PlaybookDetection } from './types.js';
+import type { Question } from '../types.js';
 
 export const PLAYBOOKS: Record<PlaybookId, PlaybookDefinition> = {
   general,
@@ -147,7 +148,17 @@ export function recomputeWithPlaybook(analysis: Analysis, selection: PlaybookSel
   }
 
   const findings = [...baseFindings, ...playbookFindings];
-  const questions = buildQuestions(findings);
+  const scopeQuestions: Question[] = analysis.scopeRisks.map((risk) => ({
+    id: `question-${risk.id}`,
+    text: risk.question,
+    priority: 'important',
+    score: 8,
+    decision: null,
+    findingIds: [],
+  }));
+  const questions = [...buildQuestions(findings), ...scopeQuestions]
+    .filter((question, index, all) => all.findIndex((candidate) => candidate.text === question.text) === index)
+    .sort((a, b) => b.score - a.score || a.text.localeCompare(b.text));
   return {
     ...analysis,
     findings,

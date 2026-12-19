@@ -43,9 +43,12 @@ export function InputScreen({ text, onTextChange, onClear, onReview, onError, us
     if (invalid || submitting) return;
     setSubmitting(true);
     try {
-      onReview(analyzeRules(text));
+      const analysis = analyzeRules(text);
+      onReview(analysis);
     } catch (error) {
       onError(error instanceof InputError ? 'The request could not be reviewed. Check the text and try again.' : 'Something went wrong while reviewing the request.');
+    } finally {
+      setSubmitting(false);
     }
   };
 

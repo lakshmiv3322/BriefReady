@@ -1,30 +1,9 @@
 import { z } from 'zod';
 import type { ModelFinding } from '../core/types.js';
-
-const candidateSchema = z.object({
-  status: z.enum(['confirmed', 'unclear', 'missing']),
-  category: z.enum(['project', 'deliverable', 'feature', 'constraint', 'date', 'budget', 'responsibility', 'audience', 'style', 'scope', 'other']),
-  decision: z.enum([
-    'scope_pages', 'core_features', 'deadline', 'content_owner', 'definition_of_done',
-    'budget', 'revisions', 'design_direction', 'brand_assets', 'platform_tech', 'hosting_domain',
-    'payments', 'audience', 'approver', 'post_launch', 'page_sitemap', 'cms_editing',
-    'lead_handling', 'seo_basics', 'content_migration', 'analytics', 'catalogue',
-    'payment_gateway', 'shipping', 'tax_invoicing', 'returns_policy', 'order_notifications',
-    'inventory_management', 'platforms', 'accounts_login', 'backend_api', 'push_notifications',
-    'store_accounts', 'offline_needs', 'concept_count', 'file_formats', 'usage_rights',
-    'brand_guidelines', 'naming_tagline', 'inspiration', 'video_duration', 'video_format',
-    'script_voiceover', 'music_license', 'footage', 'subtitles', 'word_count',
-    'research_sources', 'seo_keywords', 'publishing_format', 'ownership_credit', 'data_sources',
-    'refresh_frequency', 'users_roles', 'export_sharing', 'filters', 'other',
-  ]).nullable(),
-  label: z.string(),
-  quote: z.string().nullable(),
-  reason: z.string(),
-  question: z.string().nullable(),
-}).strict();
+import { ModelFindingListSchema } from '../core/modelSchema.js';
 
 const responseSchema = z.discriminatedUnion('ok', [
-  z.object({ ok: z.literal(true), provider: z.string(), findings: z.array(candidateSchema).max(25) }).strict(),
+  z.object({ ok: z.literal(true), provider: z.string(), findings: ModelFindingListSchema }).strict(),
   z.object({
     ok: z.literal(false),
     code: z.enum([
